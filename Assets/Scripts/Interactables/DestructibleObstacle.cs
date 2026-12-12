@@ -72,6 +72,10 @@ namespace MatchstickAndInk
         {
             if (_isDestroyed) return;
             _isDestroyed = true;
+            if (GameFeelController.Instance != null)
+            {
+                GameFeelController.Instance.TriggerImpact(viaDash ? 0.24f : 0.18f, viaDash ? 0.16f : 0.13f, viaDash ? 0.042f : 0.032f);
+            }
             PlayDestroySfx();
             StartCoroutine(BurnAndDestroyRoutine(viaDash));
         }

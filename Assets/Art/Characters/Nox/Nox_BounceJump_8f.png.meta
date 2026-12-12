@@ -1,0 +1,401 @@
+fileFormatVersion: 2
+guid: 3a14b77aa18c11d42a2b152ada3285be
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 29075170853963073
+    second: Nox_BounceJump_8f_0
+  - first:
+      213: 3880142890595152126
+    second: Nox_BounceJump_8f_1
+  - first:
+      213: -7830531252461215845
+    second: Nox_BounceJump_8f_2
+  - first:
+      213: -4485036815312907666
+    second: Nox_BounceJump_8f_3
+  - first:
+      213: -5308622950871932720
+    second: Nox_BounceJump_8f_4
+  - first:
+      213: -7151977579359893874
+    second: Nox_BounceJump_8f_5
+  - first:
+      213: -634195974119138166
+    second: Nox_BounceJump_8f_6
+  - first:
+      213: 1121016025459657992
+    second: Nox_BounceJump_8f_7
+  - first:
+      213: 2859836815140568210
+    second: Nox_BounceJump_8f_8
+  - first:
+      213: 9082866117925682316
+    second: Nox_BounceJump_8f_9
+  - first:
+      213: 3090495275172969582
+    second: Nox_BounceJump_8f_10
+  - first:
+      213: -1778307515247987867
+    second: Nox_BounceJump_8f_11
+  - first:
+      213: 5985097749429721792
+    second: Nox_BounceJump_8f_12
+  - first:
+      213: 6892970923128211984
+    second: Nox_BounceJump_8f_13
+  - first:
+      213: 5875314557461067725
+    second: Nox_BounceJump_8f_14
+  - first:
+      213: 8765267621340407022
+    second: Nox_BounceJump_8f_15
+  - first:
+      213: -4147330159539497972
+    second: Nox_BounceJump_8f_16
+  - first:
+      213: 854610618152192368
+    second: Nox_BounceJump_8f_17
+  - first:
+      213: 4910915378882191576
+    second: Nox_BounceJump_8f_18
+  - first:
+      213: 5776881321752099912
+    second: Nox_BounceJump_8f_19
+  - first:
+      213: 389917407058779397
+    second: Nox_BounceJump_8f_20
+  - first:
+      213: 3356285399534569988
+    second: Nox_BounceJump_8f_21
+  - first:
+      213: -6298345153308980769
+    second: Nox_BounceJump_8f_22
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Nox_BounceJump_8f_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0d77d9694ea717a4bbae0ed94667d56b
+      internalID: 29075170853963073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nox_BounceJump_8f_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ad1f94380043cc14b85d71052abf80c9
+      internalID: 3880142890595152126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nox_BounceJump_8f_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4a29de8cc864fe444825fe917e797977
+      internalID: -7830531252461215845
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nox_BounceJump_8f_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4864cde187e34e4bb4e0917dd067a4d
+      internalID: -4485036815312907666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nox_BounceJump_8f_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5a4e8870a5950454d9db6b0bf4748d43
+      internalID: -5308622950871932720
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nox_BounceJump_8f_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1005161de07e314488aef4c5196564e1
+      internalID: -7151977579359893874
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nox_BounceJump_8f_6
+      rect:
+        serializedVersion: 2
+        x: 1536
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 33b680255face7840a2eef738bb853da
+      internalID: -634195974119138166
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nox_BounceJump_8f_7
+      rect:
+        serializedVersion: 2
+        x: 1792
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 67961c3e5549f1349a3600b9a9724e9a
+      internalID: 1121016025459657992
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Nox_BounceJump_8f_0: 29075170853963073
+      Nox_BounceJump_8f_1: 3880142890595152126
+      Nox_BounceJump_8f_10: 3090495275172969582
+      Nox_BounceJump_8f_11: -1778307515247987867
+      Nox_BounceJump_8f_12: 5985097749429721792
+      Nox_BounceJump_8f_13: 6892970923128211984
+      Nox_BounceJump_8f_14: 5875314557461067725
+      Nox_BounceJump_8f_15: 8765267621340407022
+      Nox_BounceJump_8f_16: -4147330159539497972
+      Nox_BounceJump_8f_17: 854610618152192368
+      Nox_BounceJump_8f_18: 4910915378882191576
+      Nox_BounceJump_8f_19: 5776881321752099912
+      Nox_BounceJump_8f_2: -7830531252461215845
+      Nox_BounceJump_8f_20: 389917407058779397
+      Nox_BounceJump_8f_21: 3356285399534569988
+      Nox_BounceJump_8f_22: -6298345153308980769
+      Nox_BounceJump_8f_3: -4485036815312907666
+      Nox_BounceJump_8f_4: -5308622950871932720
+      Nox_BounceJump_8f_5: -7151977579359893874
+      Nox_BounceJump_8f_6: -634195974119138166
+      Nox_BounceJump_8f_7: 1121016025459657992
+      Nox_BounceJump_8f_8: 2859836815140568210
+      Nox_BounceJump_8f_9: 9082866117925682316
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

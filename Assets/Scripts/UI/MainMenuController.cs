@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
@@ -10,8 +11,8 @@ using UnityEngine.InputSystem;
 namespace MatchstickAndInk
 {
     /// <summary>
-    /// Controls the hand-painted "LUMA VE NOX" main menu screen: Start Game, Level Select,
-    /// Controls Guide modal, and Quit Game.
+    /// Controls the hand-painted "LUMA VE NOX" main menu screen: Start Game, Level Select
+    /// with persistent progress & Light Spark counts, Controls Guide modal, and Quit Game.
     /// </summary>
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
@@ -32,6 +33,9 @@ namespace MatchstickAndInk
         [SerializeField] private Button closeLevelSelectButton;
         [SerializeField] private Button[] levelButtons;
         [SerializeField] private string[] levelSceneNames;
+        [SerializeField] private TMP_Text progressSummaryText;
+        [SerializeField] private TMP_Text[] levelStatusLabels;
+        [SerializeField] private string[] levelDisplayNames;
 
         [Header("Controls Guide Panel")]
         [SerializeField] private GameObject controlsPanel;
@@ -56,6 +60,7 @@ namespace MatchstickAndInk
             if (closeControlsButton != null) closeControlsButton.onClick.AddListener(CloseControls);
 
             BindLevelButtons();
+            RefreshLevelSelectProgress();
         }
 
         private void OnDisable()
@@ -118,17 +123,18 @@ namespace MatchstickAndInk
             Time.timeScale = 1f;
             if (!string.IsNullOrEmpty(sceneName))
             {
-                SceneManager.LoadScene(sceneName);
+                SceneTransitionFader.LoadSceneWithFade(sceneName);
             }
             else if (SceneManager.sceneCountInBuildSettings > 1)
             {
-                SceneManager.LoadScene(1);
+                SceneTransitionFader.LoadSceneWithFade(1);
             }
         }
 
         public void OpenLevelSelect()
         {
             if (controlsPanel != null) controlsPanel.SetActive(false);
+            RefreshLevelSelectProgress();
             if (levelSelectPanel != null) levelSelectPanel.SetActive(true);
         }
 
@@ -155,6 +161,45 @@ namespace MatchstickAndInk
 #else
             Application.Quit();
 #endif
+        }
+
+        public void RefreshLevelSelectProgress()
+        {
+            int count = levelButtons != null ? levelButtons.Length : 10;
+            if (count <= 0) count = 10;
+
+            int completed = ProgressManager.GetTotalCompletedLevels(count);
+            int totalSparks = ProgressManager.GetTotalSparksCollected(count);
+
+            if (progressSummaryText != null)
+            {
+                progressSummaryText.text = $"Tamamlanan: {completed} / {count}   |   Toplam Kıvılcım: {totalSparks} / {count * 3}";
+            }
+
+            if (levelStatusLabels == null) return;
+
+            for (int i = 0; i < levelStatusLabels.Length; i++)
+            {
+                TMP_Text lbl = levelStatusLabels[i];
+                if (lbl == null) continue;
+
+                int levelNum = i + 1;
+                bool isDone = ProgressManager.IsLevelCompleted(levelNum);
+                int bestSparks = ProgressManager.GetBestSparks(levelNum);
+                float bestTime = ProgressManager.GetBestTime(levelNum);
+
+                if (isDone)
+                {
+                    string timePart = bestTime > 0f ? $"  |  {ProgressManager.FormatTime(bestTime)}" : "";
+                    lbl.text = $"TAMAM  |  {bestSparks}/3 Kıvılcım{timePart}";
+                    lbl.color = new Color(0.08f, 0.42f, 0.28f, 1f);
+                }
+                else
+                {
+                    lbl.text = $"AÇIK  |  {bestSparks}/3 Kıvılcım";
+                    lbl.color = new Color(0.26f, 0.34f, 0.48f, 0.92f);
+                }
+            }
         }
 
         private void BindLevelButtons()

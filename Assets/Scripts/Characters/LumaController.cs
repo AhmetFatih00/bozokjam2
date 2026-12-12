@@ -3,13 +3,14 @@ using UnityEngine;
 namespace MatchstickAndInk
 {
     /// <summary>
-    /// Luma (The Light Spirit): floaty movement, slow airborne glide when holding Jump,
+    /// Luma (The Light Spirit): dreamy hovering glide movement, gentle damped airborne glide when holding Jump,
     /// and Bloom Cast (E) to grow FloraBridges, light LanternCheckpoints, and heal Nox.
     /// </summary>
     public class LumaController : CharacterBase
     {
         [Header("Luma Glide Settings")]
-        [SerializeField] private float glideFallSpeed = 1.75f;
+        [SerializeField] private float glideFallSpeed = 1.45f;
+        [SerializeField] private float glideDamping = 9.0f;
 
         [Header("Bloom Cast Ability (E)")]
         [SerializeField] private float abilityRadius = 2.6f;
@@ -27,10 +28,22 @@ namespace MatchstickAndInk
 
         protected override void Awake()
         {
-            moveSpeed = 5.6f;
-            acceleration = 32f;
-            deceleration = 36f;
-            jumpForce = 9.8f;
+            moveSpeed = 5.9f;
+            accelResponse = 6.8f;
+            decelResponse = 4.6f;
+            airControlMultiplier = 0.92f;
+            jumpForce = 9.0f;
+            apexHangThreshold = 1.9f;
+            apexGravityMultiplier = 0.62f;
+
+            activeHoverBaseY = 0.08f;
+            activeHoverBobAmplitude = 0.095f;
+            activeHoverBobFrequency = 2.6f;
+            activeMoveTiltAngle = 12f;
+            idleBreathScaleAmplitude = 0.03f;
+            jumpStretchScale = new Vector2(0.88f, 1.15f);
+            landSquashScale = new Vector2(1.13f, 0.88f);
+
             base.Awake();
         }
 
@@ -45,10 +58,11 @@ namespace MatchstickAndInk
         {
             base.HandleActiveFixedUpdate();
 
-            // Gentle glide when Jump is held while descending.
-            if (!IsGrounded && GameInput.Instance != null && GameInput.Instance.JumpHeld && Rb.linearVelocity.y < -glideFallSpeed)
+            // Smoothly ease descent toward gentle glide fall speed when holding Jump.
+            if (!IsGrounded && GameInput.Instance != null && GameInput.Instance.JumpHeld && Rb.linearVelocity.y < 0f)
             {
-                Rb.linearVelocity = new Vector2(Rb.linearVelocity.x, -glideFallSpeed);
+                float nextY = Mathf.Lerp(Rb.linearVelocity.y, -glideFallSpeed, 1f - Mathf.Exp(-glideDamping * Time.fixedDeltaTime));
+                Rb.linearVelocity = new Vector2(Rb.linearVelocity.x, Mathf.Max(nextY, -glideFallSpeed));
             }
         }
 
@@ -62,6 +76,7 @@ namespace MatchstickAndInk
                 GameManager.Instance.ConsumeAbilityEnergy(abilityEnergyCost);
             }
 
+            ImpulseVisualScale(new Vector2(1.14f, 1.12f));
             if (SheetAnimator != null)
             {
                 SheetAnimator.PlayActionOnce(0.45f);

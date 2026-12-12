@@ -3,17 +3,21 @@ using UnityEngine;
 namespace MatchstickAndInk
 {
     /// <summary>
-    /// Shared 2D platformer movement, grounding, coyote time, jump buffering, and damage base class
-    /// inherited by LumaController and NoxController.
+    /// Shared 2D platformer movement, smooth gliding acceleration, apex hang gravity, coyote time,
+    /// jump buffering, procedural secondary visual motion, and damage base class.
     /// </summary>
-    [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D), typeof(SpriteRenderer))]
+    [RequireComponent(typeof(Rigidbody2D), typeof(Collider2D))]
     public abstract class CharacterBase : MonoBehaviour
     {
         [Header("Movement & Jump")]
         [SerializeField] protected float moveSpeed = 6f;
-        [SerializeField] protected float acceleration = 45f;
-        [SerializeField] protected float deceleration = 55f;
+        [SerializeField] protected float accelResponse = 8.5f;
+        [SerializeField] protected float decelResponse = 6.5f;
+        [SerializeField] protected float airControlMultiplier = 0.88f;
         [SerializeField] protected float jumpForce = 11f;
+        [SerializeField] protected float apexHangThreshold = 1.6f;
+        [SerializeField] protected float apexGravityMultiplier = 0.72f;
+        [SerializeField] protected float jumpCutMultiplier = 0.58f;
         [SerializeField] protected float coyoteTime = 0.12f;
         [SerializeField] protected float jumpBufferTime = 0.12f;
 
@@ -27,8 +31,18 @@ namespace MatchstickAndInk
         [SerializeField] protected float knockbackHorizontal = 5.5f;
         [SerializeField] protected float knockbackVertical = 5.0f;
 
-        [Header("Visuals")]
+        [Header("Visuals & Secondary Motion")]
         [SerializeField] protected bool spriteFacesRightByDefault = true;
+        [SerializeField] protected float activeHoverBaseY = 0f;
+        [SerializeField] protected float activeHoverBobAmplitude = 0f;
+        [SerializeField] protected float activeHoverBobFrequency = 2.6f;
+        [SerializeField] protected float idleBreathScaleAmplitude = 0.025f;
+        [SerializeField] protected float idleBreathFrequency = 2.8f;
+        [SerializeField] protected float activeMoveTiltAngle = 9f;
+        [SerializeField] protected float visualTiltSpeed = 10f;
+        [SerializeField] protected float visualScaleReturnSpeed = 12f;
+        [SerializeField] protected Vector2 jumpStretchScale = new Vector2(0.86f, 1.16f);
+        [SerializeField] protected Vector2 landSquashScale = new Vector2(1.16f, 0.85f);
 
         [Header("Companion Gliding Follow")]
         [SerializeField] protected float companionFollowDistance = 2.0f;
@@ -45,6 +59,7 @@ namespace MatchstickAndInk
         protected Collider2D Col;
         protected SpriteRenderer Sr;
         protected SpriteSheetAnimator SheetAnimator;
+        protected Transform VisualTransform;
         protected float DefaultGravityScale;
 
         protected float MoveInput;
@@ -55,6 +70,9 @@ namespace MatchstickAndInk
 
         private CharacterBase _followTarget;
         private float _companionHoverPhase;
+        private Vector2 _visualScale = Vector2.one;
+        private bool _wasGrounded = true;
+        private float _lastAirVelocityY;
 
         public bool IsControlActive { get; private set; }
         public bool IsCompanionGliding { get; private set; }
@@ -70,13 +88,15 @@ namespace MatchstickAndInk
         {
             Rb = GetComponent<Rigidbody2D>();
             Col = GetComponent<Collider2D>();
-            Sr = GetComponent<SpriteRenderer>();
-            SheetAnimator = GetComponent<SpriteSheetAnimator>();
+            VisualTransform = transform.Find("Visual") ?? transform;
+            Sr = GetComponentInChildren<SpriteRenderer>();
+            SheetAnimator = GetComponentInChildren<SpriteSheetAnimator>();
 
             Rb.freezeRotation = true;
             Rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             DefaultGravityScale = Rb.gravityScale;
             _companionHoverPhase = Random.Range(0f, Mathf.PI * 2f);
+            _visualScale = Vector2.one;
         }
 
         public virtual void SetControlActive(bool active)
@@ -133,6 +153,13 @@ namespace MatchstickAndInk
         {
             Rb.linearVelocity = Vector2.zero;
             transform.position = position;
+            _visualScale = Vector2.one;
+            if (VisualTransform != null && VisualTransform != transform)
+            {
+                VisualTransform.localPosition = Vector3.zero;
+                VisualTransform.localRotation = Quaternion.identity;
+                VisualTransform.localScale = Vector3.one;
+            }
         }
 
         public virtual void TakeDamage(int halfHearts, Vector2 knockbackDir)
@@ -144,6 +171,11 @@ namespace MatchstickAndInk
 
             float dirX = Mathf.Abs(knockbackDir.x) > 0.05f ? Mathf.Sign(knockbackDir.x) : (IsFacingRight ? -1f : 1f);
             Rb.linearVelocity = new Vector2(dirX * knockbackHorizontal, Mathf.Max(knockbackVertical, knockbackDir.y * knockbackVertical));
+            ImpulseVisualScale(new Vector2(0.84f, 1.18f));
+            if (GameFeelController.Instance != null)
+            {
+                GameFeelController.Instance.TriggerImpact(0.28f, 0.20f, 0.045f);
+            }
 
             if (GameManager.Instance != null)
             {
@@ -151,9 +183,32 @@ namespace MatchstickAndInk
             }
         }
 
+        protected void ImpulseVisualScale(Vector2 scale)
+        {
+            _visualScale = scale;
+        }
+
         protected virtual void Update()
         {
             UpdateGroundCheck();
+            if (!_wasGrounded && IsGrounded && _lastAirVelocityY < -1.5f)
+            {
+                ImpulseVisualScale(landSquashScale);
+                if (SheetAnimator != null)
+                {
+                    SheetAnimator.TriggerLandPose(0.11f);
+                }
+            }
+            if (!IsGrounded && Rb != null)
+            {
+                _lastAirVelocityY = Rb.linearVelocity.y;
+            }
+            else if (IsGrounded)
+            {
+                _lastAirVelocityY = 0f;
+            }
+            _wasGrounded = IsGrounded;
+
             UpdateInvulnerabilityVisuals();
 
             if (ExternalControlLockTimer > 0f)
@@ -183,7 +238,7 @@ namespace MatchstickAndInk
             }
 
             UpdateFacing();
-            UpdateCompanionTilt();
+            UpdateVisualMotion();
             UpdateAnimations();
         }
 
@@ -216,8 +271,8 @@ namespace MatchstickAndInk
             }
             else
             {
-                // Fallback when no leader is assigned: gently settle horizontally.
-                float nextX = Mathf.MoveTowards(Rb.linearVelocity.x, 0f, deceleration * Time.fixedDeltaTime);
+                // Fallback when no leader is assigned: smoothly settle horizontally.
+                float nextX = Mathf.Lerp(Rb.linearVelocity.x, 0f, 1f - Mathf.Exp(-decelResponse * Time.fixedDeltaTime));
                 Rb.linearVelocity = new Vector2(nextX, Rb.linearVelocity.y);
             }
         }
@@ -229,10 +284,13 @@ namespace MatchstickAndInk
             if (ExternalControlLockTimer <= 0f)
             {
                 float targetX = MoveInput * moveSpeed;
-                float rate = Mathf.Abs(targetX) > 0.01f ? acceleration : deceleration;
-                float nextX = Mathf.MoveTowards(Rb.linearVelocity.x, targetX, rate * Time.fixedDeltaTime);
+                float response = Mathf.Abs(targetX) > 0.01f ? accelResponse : decelResponse;
+                if (!IsGrounded) response *= airControlMultiplier;
+                float nextX = Mathf.Lerp(Rb.linearVelocity.x, targetX, 1f - Mathf.Exp(-response * Time.fixedDeltaTime));
                 Rb.linearVelocity = new Vector2(nextX, Rb.linearVelocity.y);
             }
+
+            UpdateAirGravity();
 
             if (JumpBufferTimer > 0f && CoyoteTimer > 0f)
             {
@@ -242,10 +300,36 @@ namespace MatchstickAndInk
             }
         }
 
+        protected virtual void UpdateAirGravity()
+        {
+            if (!IsControlActive || IsCompanionGliding || ExternalControlLockTimer > 0f || Rb == null)
+                return;
+
+            if (IsGrounded)
+            {
+                Rb.gravityScale = DefaultGravityScale;
+                return;
+            }
+
+            if (Mathf.Abs(Rb.linearVelocity.y) < apexHangThreshold)
+            {
+                Rb.gravityScale = DefaultGravityScale * apexGravityMultiplier;
+            }
+            else
+            {
+                bool jumpHeld = GameInput.Instance != null && GameInput.Instance.JumpHeld;
+                if (!jumpHeld && Rb.linearVelocity.y > 2.8f)
+                    Rb.gravityScale = DefaultGravityScale / Mathf.Max(0.25f, jumpCutMultiplier);
+                else
+                    Rb.gravityScale = DefaultGravityScale;
+            }
+        }
+
         protected virtual void PerformJump()
         {
             IsGrounded = false;
             Rb.linearVelocity = new Vector2(Rb.linearVelocity.x, jumpForce);
+            ImpulseVisualScale(jumpStretchScale);
         }
 
         protected virtual void OnAbilityPressed() { }
@@ -331,17 +415,37 @@ namespace MatchstickAndInk
             }
         }
 
-        private void UpdateCompanionTilt()
+        private void UpdateVisualMotion()
         {
-            if (IsCompanionGliding && _followTarget != null)
+            transform.rotation = Quaternion.identity;
+
+            float maxTilt = IsCompanionGliding ? companionTiltAngle : activeMoveTiltAngle;
+            float speedNorm = Mathf.Clamp(Rb.linearVelocity.x / Mathf.Max(1f, moveSpeed), -1.4f, 1.4f);
+            float targetTilt = Mathf.Clamp(-speedNorm * maxTilt, -maxTilt, maxTilt);
+            float tiltT = 1f - Mathf.Exp(-visualTiltSpeed * Time.deltaTime);
+
+            Transform targetTf = VisualTransform != null ? VisualTransform : transform;
+            if (targetTf == transform)
             {
-                float tilt = Mathf.Clamp(-Rb.linearVelocity.x * 1.1f, -companionTiltAngle, companionTiltAngle);
-                transform.rotation = Quaternion.Lerp(transform.rotation, Quaternion.Euler(0f, 0f, tilt), 10f * Time.deltaTime);
+                transform.rotation = Quaternion.Lerp(transform.rotation, Quaternion.Euler(0f, 0f, targetTilt), tiltT);
+                return;
             }
-            else if (IsControlActive)
+
+            targetTf.localRotation = Quaternion.Lerp(targetTf.localRotation, Quaternion.Euler(0f, 0f, targetTilt), tiltT);
+
+            Vector3 desiredLocalPos = Vector3.zero;
+            if (IsControlActive && activeHoverBobAmplitude > 0f)
             {
-                transform.rotation = Quaternion.Lerp(transform.rotation, Quaternion.identity, 14f * Time.deltaTime);
+                float bobBoost = !IsGrounded ? 1.25f : (Mathf.Abs(Rb.linearVelocity.x) > 0.4f ? 1.1f : 1f);
+                float bob = Mathf.Sin(Time.time * activeHoverBobFrequency + _companionHoverPhase) * activeHoverBobAmplitude * bobBoost;
+                desiredLocalPos = new Vector3(0f, activeHoverBaseY + bob, 0f);
             }
+            targetTf.localPosition = Vector3.Lerp(targetTf.localPosition, desiredLocalPos, 1f - Mathf.Exp(-8f * Time.deltaTime));
+
+            float breath = Mathf.Sin(Time.time * idleBreathFrequency + _companionHoverPhase) * idleBreathScaleAmplitude;
+            Vector2 restScale = new Vector2(1f - breath * 0.5f, 1f + breath);
+            _visualScale = Vector2.Lerp(_visualScale, restScale, 1f - Mathf.Exp(-visualScaleReturnSpeed * Time.deltaTime));
+            targetTf.localScale = new Vector3(_visualScale.x, _visualScale.y, 1f);
         }
 
         private void UpdateInvulnerabilityVisuals()
@@ -400,8 +504,13 @@ namespace MatchstickAndInk
         protected virtual void OnDrawGizmosSelected()
         {
             Gizmos.color = Color.cyan;
-            Vector2 center = (Vector2)transform.position + groundCheckOffset;
-            Gizmos.DrawWireCube(center, groundCheckSize);
+            Vector2 center = Col != null
+                ? new Vector2(Col.bounds.center.x, Col.bounds.min.y - 0.03f)
+                : (Vector2)transform.position + groundCheckOffset;
+            Vector2 size = Col != null
+                ? new Vector2(Mathf.Max(0.25f, Col.bounds.size.x * 0.56f), 0.14f)
+                : groundCheckSize;
+            Gizmos.DrawWireCube(center, size);
         }
     }
 }

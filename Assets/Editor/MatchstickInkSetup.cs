@@ -32,9 +32,9 @@ namespace MatchstickAndInk.EditorTools
         private const string Level1ScenePath = "Assets/Scenes/Level1_Tutorial.unity";
         private const string TmpFontAssetPath = "Assets/Fonts/MatchstickUI_SDF.asset";
         private const string SceneVersionKey = "MatchstickInk_Level1Version";
-        private const int CurrentSceneVersion = 14;
+        private const int CurrentSceneVersion = 16;
         private const string MainMenuVersionKey = "MatchstickInk_MainMenuVersion";
-        private const int CurrentMainMenuVersion = 4;
+        private const int CurrentMainMenuVersion = 5;
 
         private enum SegmentKind
         {
@@ -90,6 +90,7 @@ namespace MatchstickAndInk.EditorTools
             public GameObject DeepWater;
             public GameObject Moonbeam;
             public GameObject NextLevelPortal;
+            public GameObject LightSpark;
             public Material TetherMat;
 
             // 16 New Watercolor Obstacle Prefabs
@@ -152,6 +153,7 @@ namespace MatchstickAndInk.EditorTools
         [MenuItem("Tools/Kibrit ve Mürekkep/1. Configure Art Import Settings & Slice Sprites", priority = 1)]
         public static void ConfigureAllArtImports()
         {
+            AssetDatabase.Refresh();
             EnsureNextLevelArrowSprite();
 
             string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { ArtRoot });
@@ -168,7 +170,8 @@ namespace MatchstickAndInk.EditorTools
                 bool isNewObstacle = path.Contains("/NewObstacles/");
                 bool isTileableStrip = fileName.Contains("Tether_Beam") || fileName.Contains("DeepWaterPool") ||
                                        fileName == "Terrain_GroundBlock" || fileName == "Terrain_WaterBed";
-                bool isCharacterSheet = path.Contains("/Characters/") && (fileName.EndsWith("_4f") || fileName.EndsWith("_5f"));
+                int parsedFrameCount = 0;
+                bool isCharacterSheet = path.Contains("/Characters/") && TryGetCharacterSheetFrameCount(fileName, out parsedFrameCount);
 
                 importer.textureType = TextureImporterType.Sprite;
                 importer.filterMode = FilterMode.Bilinear;
@@ -180,7 +183,7 @@ namespace MatchstickAndInk.EditorTools
 
                 if (isCharacterSheet)
                 {
-                    int frameCount = fileName.EndsWith("_4f") ? 4 : 5;
+                    int frameCount = parsedFrameCount;
                     Vector2 pivot = path.Contains("/Nox/")
                         ? new Vector2(0.5f, 0.0625f)
                         : new Vector2(0.5f, 0.5f);
@@ -225,6 +228,20 @@ namespace MatchstickAndInk.EditorTools
 
             AssetDatabase.Refresh();
             Debug.Log($"[Matchstick & Ink] Configured {guids.Length} textures and sliced {slicedCount} character sprite sheets.");
+        }
+
+        private static bool TryGetCharacterSheetFrameCount(string fileName, out int frameCount)
+        {
+            frameCount = 0;
+            if (string.IsNullOrEmpty(fileName) || !fileName.EndsWith("f"))
+                return false;
+
+            int sep = fileName.LastIndexOf('_');
+            if (sep < 0 || sep >= fileName.Length - 2)
+                return false;
+
+            string countStr = fileName.Substring(sep + 1, fileName.Length - sep - 2);
+            return int.TryParse(countStr, out frameCount) && frameCount > 1;
         }
 
         private static bool IsBottomAnchoredProp(string fileName)
@@ -290,14 +307,14 @@ namespace MatchstickAndInk.EditorTools
             EnsureFolder("Assets/Scenes");
             EnsureTmpUiFontAsset();
 
-            Sprite[] lumaIdle = LoadOrderedSprites("Assets/Art/Characters/Luma/Luma_Idle_4f.png");
-            Sprite[] lumaMove = LoadOrderedSprites("Assets/Art/Characters/Luma/Luma_FloatMove_5f.png");
-            Sprite[] lumaJump = LoadOrderedSprites("Assets/Art/Characters/Luma/Luma_AirJump_5f.png");
+            Sprite[] lumaIdle = LoadOrderedSprites("Assets/Art/Characters/Luma/Luma_Idle_8f.png");
+            Sprite[] lumaMove = LoadOrderedSprites("Assets/Art/Characters/Luma/Luma_FloatMove_8f.png");
+            Sprite[] lumaJump = LoadOrderedSprites("Assets/Art/Characters/Luma/Luma_AirJump_8f.png");
             Sprite[] lumaBloom = LoadOrderedSprites("Assets/Art/Characters/Luma/Luma_BloomCast_5f.png");
 
-            Sprite[] noxIdle = LoadOrderedSprites("Assets/Art/Characters/Nox/Nox_Idle_4f.png");
-            Sprite[] noxMove = LoadOrderedSprites("Assets/Art/Characters/Nox/Nox_SlideDash_5f.png");
-            Sprite[] noxJump = LoadOrderedSprites("Assets/Art/Characters/Nox/Nox_BounceJump_5f.png");
+            Sprite[] noxIdle = LoadOrderedSprites("Assets/Art/Characters/Nox/Nox_Idle_8f.png");
+            Sprite[] noxMove = LoadOrderedSprites("Assets/Art/Characters/Nox/Nox_SlideDash_8f.png");
+            Sprite[] noxJump = LoadOrderedSprites("Assets/Art/Characters/Nox/Nox_BounceJump_8f.png");
             Sprite[] noxIgnite = LoadOrderedSprites("Assets/Art/Characters/Nox/Nox_Ignite_5f.png");
 
             GameObject vfxBloom = CreateVfxPrefab("VFX_BloomBurst", "Assets/Art/VFX/VFX_CoolSparkles.png", new Color(0.85f, 0.98f, 1f, 0.95f), 0.5f, 0.35f, 1.3f);
@@ -321,6 +338,7 @@ namespace MatchstickAndInk.EditorTools
                     "Assets/Art/Props/Hazard_DeepWaterPool.png", true, true, new Vector2(3.8f, 1.35f), new Color(1f, 1f, 1f, 0.94f), true),
                 Moonbeam = CreateMoonbeamPrefab(),
                 NextLevelPortal = CreateNextLevelPortalPrefab(),
+                LightSpark = CreateLightSparkPrefab(vfxBloom),
                 TetherMat = CreateTetherMaterial(),
 
                 // Nox-destructible light wood / root / charred barriers (no contact damage to Luma)
@@ -679,6 +697,7 @@ namespace MatchstickAndInk.EditorTools
             GameObject managersGo = new GameObject("--- MANAGERS ---");
             managersGo.AddComponent<GameInput>();
             GameManager gameManager = managersGo.AddComponent<GameManager>();
+            managersGo.AddComponent<GameFeelController>();
             CharacterSwitcher switcher = managersGo.AddComponent<CharacterSwitcher>();
 
             GameObject tetherGo = new GameObject("ResonantTether");
@@ -712,6 +731,7 @@ namespace MatchstickAndInk.EditorTools
             SetField(gameManager, "totalLevels", totalLevels);
             SetField(gameManager, "levelDisplayName", spec.DisplayName);
             SetField(gameManager, "nextSceneName", spec.NextSceneName);
+            SetField(gameManager, "totalSparksInLevel", 3);
 
             SetField(tether, "characterSwitcher", switcher);
             SetField(camFollow, "characterSwitcher", switcher);
@@ -719,6 +739,13 @@ namespace MatchstickAndInk.EditorTools
             // --- ENVIRONMENT & INTERACTABLES ---
             GameObject envRoot = new GameObject($"--- ENVIRONMENT (LEVEL {spec.Number}) ---");
             GameObject interactRoot = new GameObject("--- INTERACTABLES & HAZARDS ---");
+
+            AmbientFireflies fireflies = envRoot.AddComponent<AmbientFireflies>();
+            Sprite ffOrb = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_WarmGlowOrb.png");
+            Sprite ffSpark = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_CoolSparkles.png");
+            SetField(fireflies, "moteSprites", new Sprite[] { ffOrb, ffSpark });
+
+            var builtSegments = new List<(SegmentKind kind, float startX, float endX, float startY, float endY)>(spec.Segments.Length);
 
             float groundBodyH = 470f / 128f;
             float groundHalfH = groundBodyH * 0.5f;
@@ -978,7 +1005,12 @@ namespace MatchstickAndInk.EditorTools
                         InstantiateLevelProp(prop.Kind, new Vector3(px, py - 0.04f, 0f), envRoot.transform, interactRoot.transform, bundle, $"S{segIdx}_{p}");
                     }
                 }
+
+                builtSegments.Add((seg.Kind, segStartX, curX, segStartY, curY));
             }
+
+            // Place 3 collectible Light Sparks per level (early, mid, late exploration arcs)
+            PlaceLevelLightSparks(bundle.LightSpark, interactRoot.transform, builtSegments);
 
             // Dedicated Final Sanctuary Pad so GoalLantern and NextLevelPortal never collide with obstacles
             CreateSolidGroundBlock(envRoot.transform, "Ground_FinalSanctuary", new Vector3(curX + 4.0f, curY, 0f),
@@ -1213,13 +1245,9 @@ namespace MatchstickAndInk.EditorTools
         private static GameObject CreateLumaPrefab(Sprite[] idle, Sprite[] move, Sprite[] jump, Sprite[] bloom, GameObject vfxBloom, PhysicsMaterial2D noFrictionMat)
         {
             GameObject go = new GameObject("Luma");
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sortingOrder = 6;
-            if (idle.Length > 0) sr.sprite = idle[0];
-            else if (move.Length > 0) sr.sprite = move[0];
 
             Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
-            rb.gravityScale = 2.0f;
+            rb.gravityScale = 1.55f;
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
             CapsuleCollider2D col = go.AddComponent<CapsuleCollider2D>();
@@ -1227,11 +1255,32 @@ namespace MatchstickAndInk.EditorTools
             col.offset = new Vector2(0f, -0.02f);
             col.sharedMaterial = noFrictionMat;
 
-            SpriteSheetAnimator anim = go.AddComponent<SpriteSheetAnimator>();
+            GameObject visualGo = new GameObject("Visual");
+            visualGo.transform.SetParent(go.transform, false);
+            visualGo.transform.localPosition = Vector3.zero;
+            SpriteRenderer sr = visualGo.AddComponent<SpriteRenderer>();
+            sr.sortingOrder = 6;
+            if (idle.Length > 0) sr.sprite = idle[0];
+            else if (move.Length > 0) sr.sprite = move[0];
+
+            SpriteSheetAnimator anim = visualGo.AddComponent<SpriteSheetAnimator>();
             anim.SetFrames(idle, move, jump, bloom);
+            SetField(anim, "idleFps", 10f);
+            SetField(anim, "moveFps", 13f);
+            SetField(anim, "jumpFps", 11f);
+            SetField(anim, "actionFps", 12f);
 
             LumaController ctrl = go.AddComponent<LumaController>();
             SetField(ctrl, "bloomVfxPrefab", vfxBloom);
+
+            SpiritTrailEmitter trail = go.AddComponent<SpiritTrailEmitter>();
+            Sprite lumaSparkSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_CoolSparkles.png");
+            Sprite lumaOrbSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_WarmGlowOrb.png");
+            SetField(trail, "moteSprites", new Sprite[] { lumaSparkSp, lumaOrbSp });
+            SetField(trail, "primaryTint", new Color(0.75f, 0.96f, 1.0f, 0.85f));
+            SetField(trail, "secondaryTint", new Color(1.0f, 0.92f, 0.65f, 0.80f));
+            SetField(trail, "gravityAccel", -0.45f);
+            SetField(trail, "emitOffset", new Vector3(0f, -0.05f, 0f));
 
             GameObject lightGo = new GameObject("LumaAuraLight");
             lightGo.transform.SetParent(go.transform, false);
@@ -1250,13 +1299,9 @@ namespace MatchstickAndInk.EditorTools
         private static GameObject CreateNoxPrefab(Sprite[] idle, Sprite[] move, Sprite[] jump, Sprite[] ignite, GameObject vfxInk, GameObject vfxMagic, PhysicsMaterial2D noFrictionMat)
         {
             GameObject go = new GameObject("Nox");
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sortingOrder = 6;
-            if (idle.Length > 0) sr.sprite = idle[0];
-            else if (move.Length > 0) sr.sprite = move[0];
 
             Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
-            rb.gravityScale = 2.8f;
+            rb.gravityScale = 2.45f;
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
             BoxCollider2D col = go.AddComponent<BoxCollider2D>();
@@ -1265,18 +1310,127 @@ namespace MatchstickAndInk.EditorTools
             col.edgeRadius = 0.08f;
             col.sharedMaterial = noFrictionMat;
 
-            SpriteSheetAnimator anim = go.AddComponent<SpriteSheetAnimator>();
+            GameObject visualGo = new GameObject("Visual");
+            visualGo.transform.SetParent(go.transform, false);
+            visualGo.transform.localPosition = Vector3.zero;
+            SpriteRenderer sr = visualGo.AddComponent<SpriteRenderer>();
+            sr.sortingOrder = 6;
+            if (idle.Length > 0) sr.sprite = idle[0];
+            else if (move.Length > 0) sr.sprite = move[0];
+
+            SpriteSheetAnimator anim = visualGo.AddComponent<SpriteSheetAnimator>();
             anim.SetFrames(idle, move, jump, ignite);
+            SetField(anim, "idleFps", 10f);
+            SetField(anim, "moveFps", 13f);
+            SetField(anim, "jumpFps", 11f);
+            SetField(anim, "actionFps", 12f);
 
             NoxController ctrl = go.AddComponent<NoxController>();
             SetField(ctrl, "groundCheckOffset", new Vector2(0f, -0.05f));
             SetField(ctrl, "inkSplashVfxPrefab", vfxInk);
             SetField(ctrl, "igniteVfxPrefab", vfxMagic);
 
+            SpiritTrailEmitter trail = go.AddComponent<SpiritTrailEmitter>();
+            Sprite noxInkSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_InkSplash.png");
+            Sprite noxDripSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_WaterDrip.png");
+            SetField(trail, "moteSprites", new Sprite[] { noxInkSp, noxDripSp });
+            SetField(trail, "primaryTint", new Color(0.26f, 0.24f, 0.52f, 0.85f));
+            SetField(trail, "secondaryTint", new Color(0.45f, 0.34f, 0.72f, 0.78f));
+            SetField(trail, "gravityAccel", 2.4f);
+            SetField(trail, "emitOffset", new Vector3(0f, 0.18f, 0f));
+
             string path = $"{PrefabsRoot}/Nox.prefab";
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
             return prefab;
+        }
+
+        private static GameObject CreateLightSparkPrefab(GameObject vfxBloom)
+        {
+            GameObject go = new GameObject("LightSpark");
+
+            GameObject outerGo = new GameObject("OuterOrb");
+            outerGo.transform.SetParent(go.transform, false);
+            outerGo.transform.localScale = Vector3.one * 0.56f;
+            SpriteRenderer outerSr = outerGo.AddComponent<SpriteRenderer>();
+            outerSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_WarmGlowOrb.png");
+            outerSr.color = new Color(1.0f, 0.94f, 0.68f, 0.92f);
+            outerSr.sortingOrder = 5;
+
+            GameObject innerGo = new GameObject("InnerSparkle");
+            innerGo.transform.SetParent(go.transform, false);
+            innerGo.transform.localScale = Vector3.one * 0.38f;
+            SpriteRenderer innerSr = innerGo.AddComponent<SpriteRenderer>();
+            innerSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_CoolSparkles.png");
+            innerSr.color = new Color(0.75f, 0.96f, 1.0f, 0.96f);
+            innerSr.sortingOrder = 6;
+
+            CircleCollider2D col = go.AddComponent<CircleCollider2D>();
+            col.radius = 0.65f;
+            col.isTrigger = true;
+
+            Light2D glow = go.AddComponent<Light2D>();
+            glow.lightType = Light2D.LightType.Point;
+            glow.color = new Color(1.0f, 0.90f, 0.58f, 1f);
+            glow.intensity = 0.75f;
+            glow.pointLightOuterRadius = 2.2f;
+
+            LightSparkCollectible spark = go.AddComponent<LightSparkCollectible>();
+            SetField(spark, "outerVisual", outerGo.transform);
+            SetField(spark, "innerVisual", innerGo.transform);
+            SetField(spark, "collectVfxPrefab", vfxBloom);
+
+            string path = $"{PrefabsRoot}/LightSpark.prefab";
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        private static void PlaceLevelLightSparks(GameObject sparkPrefab, Transform interactRoot,
+            List<(SegmentKind kind, float startX, float endX, float startY, float endY)> builtSegments)
+        {
+            if (sparkPrefab == null || builtSegments == null || builtSegments.Count == 0)
+                return;
+
+            int n = builtSegments.Count;
+            int idx0 = 0;
+            int idx1 = Mathf.Clamp(n / 2, 0, n - 1);
+            if (n > 1 && idx1 == idx0) idx1 = 1;
+            int idx2 = n - 1;
+
+            int[] indices = { idx0, idx1, idx2 };
+            for (int i = 0; i < indices.Length; i++)
+            {
+                var seg = builtSegments[indices[i]];
+                Vector3 pos = GetSparkPositionForSegment(seg.kind, seg.startX, seg.endX, seg.startY, seg.endY);
+                GameObject spark = (GameObject)PrefabUtility.InstantiatePrefab(sparkPrefab, interactRoot);
+                spark.name = $"LightSpark_{i + 1}";
+                spark.transform.position = pos;
+            }
+        }
+
+        private static Vector3 GetSparkPositionForSegment(SegmentKind kind, float startX, float endX, float startY, float endY)
+        {
+            switch (kind)
+            {
+                case SegmentKind.StaticBridgeGap:
+                case SegmentKind.FloraBridgeGap:
+                    return new Vector3(startX + 5.5f, startY + 2.55f, 0f);
+                case SegmentKind.DoubleBridgeLake:
+                    return new Vector3(startX + 15.0f, startY + 2.65f, 0f);
+                case SegmentKind.InkLakeCrossing:
+                    return new Vector3(startX + 9.0f, startY + 2.75f, 0f);
+                case SegmentKind.SkyVineArchipelago:
+                    return new Vector3(startX + 12.2f, startY + 3.45f, 0f);
+                case SegmentKind.ElevatedTerraceStep:
+                    return new Vector3(startX + 16.5f, endY + 2.45f, 0f);
+                case SegmentKind.DescendingTerraceStep:
+                    return new Vector3(startX + 17.0f, endY + 2.45f, 0f);
+                case SegmentKind.SplitRoute:
+                    return new Vector3(startX + 8.0f, startY + 3.85f, 0f);
+                default:
+                    return new Vector3(Mathf.Lerp(startX, endX, 0.44f), startY + 2.40f, 0f);
+            }
         }
 
         private static GameObject CreateFloraBridgePrefab(GameObject vfxBloom)
@@ -1889,6 +2043,39 @@ namespace MatchstickAndInk.EditorTools
             TMP_Text lvlTxt = CreateUiText(lvlTxtGo, uiFont, $"BÖLÜM {spec.Number}/{totalLevels}  —  {spec.DisplayName}", 20, TextAlignmentOptions.MidlineLeft, new Color(0.98f, 0.99f, 1f, 1f), FontStyles.Bold, 0f, false);
             SetField(ui, "levelTitleText", lvlTxt);
 
+            // Top-left Collectible Light Spark Counter Badge
+            GameObject sparkBadge = new GameObject("SparkCounterBadge");
+            sparkBadge.transform.SetParent(canvasGo.transform, false);
+            RectTransform sparkBadgeRt = sparkBadge.AddComponent<RectTransform>();
+            sparkBadgeRt.anchorMin = sparkBadgeRt.anchorMax = new Vector2(0f, 1f);
+            sparkBadgeRt.pivot = new Vector2(0f, 1f);
+            sparkBadgeRt.anchoredPosition = new Vector2(488f, -222f);
+            sparkBadgeRt.sizeDelta = new Vector2(146f, 44f);
+            Image sparkBadgeBg = sparkBadge.AddComponent<Image>();
+            sparkBadgeBg.color = new Color(0.10f, 0.14f, 0.22f, 0.88f);
+
+            GameObject sparkIconGo = new GameObject("SparkIcon");
+            sparkIconGo.transform.SetParent(sparkBadge.transform, false);
+            RectTransform sparkIconRt = sparkIconGo.AddComponent<RectTransform>();
+            sparkIconRt.anchorMin = sparkIconRt.anchorMax = new Vector2(0f, 0.5f);
+            sparkIconRt.pivot = new Vector2(0f, 0.5f);
+            sparkIconRt.anchoredPosition = new Vector2(10f, 0f);
+            sparkIconRt.sizeDelta = new Vector2(28f, 28f);
+            Image sparkIconImg = sparkIconGo.AddComponent<Image>();
+            sparkIconImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_WarmGlowOrb.png");
+            sparkIconImg.preserveAspect = true;
+
+            GameObject sparkTxtGo = new GameObject("SparkCountText");
+            sparkTxtGo.transform.SetParent(sparkBadge.transform, false);
+            RectTransform sparkTxtRt = sparkTxtGo.AddComponent<RectTransform>();
+            sparkTxtRt.anchorMin = Vector2.zero;
+            sparkTxtRt.anchorMax = Vector2.one;
+            sparkTxtRt.offsetMin = new Vector2(44f, 0f);
+            sparkTxtRt.offsetMax = new Vector2(-10f, 0f);
+            TMP_Text sparkTxt = CreateUiText(sparkTxtGo, uiFont, "0 / 3", 21, TextAlignmentOptions.Center, new Color(1f, 0.90f, 0.54f, 1f), FontStyles.Bold, 0f, false);
+            SetField(ui, "sparkCountText", sparkTxt);
+            SetField(ui, "sparkBadgeTransform", sparkBadgeRt);
+
             GameObject tbFrame = new GameObject("TetherBar_Frame");
             tbFrame.transform.SetParent(canvasGo.transform, false);
             RectTransform tbRt = tbFrame.AddComponent<RectTransform>();
@@ -1960,14 +2147,14 @@ namespace MatchstickAndInk.EditorTools
             bannerGo.transform.SetParent(canvasGo.transform, false);
             RectTransform banRt = bannerGo.AddComponent<RectTransform>();
             banRt.anchorMin = banRt.anchorMax = new Vector2(0.5f, 0.5f);
-            banRt.sizeDelta = new Vector2(740f, 210f);
+            banRt.sizeDelta = new Vector2(740f, 240f);
             Image banBg = bannerGo.AddComponent<Image>();
             banBg.color = new Color(0.10f, 0.14f, 0.22f, 0.94f);
 
             GameObject banTxtGo = new GameObject("BannerText");
             banTxtGo.transform.SetParent(bannerGo.transform, false);
             RectTransform btRt = banTxtGo.AddComponent<RectTransform>();
-            btRt.anchorMin = new Vector2(0f, 0.38f);
+            btRt.anchorMin = new Vector2(0f, 0.50f);
             btRt.anchorMax = new Vector2(1f, 1f);
             btRt.offsetMin = btRt.offsetMax = Vector2.zero;
             string banTitle = string.IsNullOrEmpty(spec.NextSceneName)
@@ -1975,12 +2162,26 @@ namespace MatchstickAndInk.EditorTools
                 : $"BÖLÜM {spec.Number}/{totalLevels} TAMAMLANDI!\n{spec.DisplayName} Geçildi";
             CreateUiText(banTxtGo, uiFont, banTitle, 28, TextAlignmentOptions.Center, new Color(1f, 0.90f, 0.55f, 1f), FontStyles.Bold, 6f, true);
 
+            GameObject banStatsGo = new GameObject("BannerStatsText");
+            banStatsGo.transform.SetParent(bannerGo.transform, false);
+            RectTransform bsRt = banStatsGo.AddComponent<RectTransform>();
+            bsRt.anchorMin = new Vector2(0f, 0.30f);
+            bsRt.anchorMax = new Vector2(1f, 0.50f);
+            bsRt.offsetMin = bsRt.offsetMax = Vector2.zero;
+            TMP_Text banStatsTxt = CreateUiText(banStatsGo, uiFont, "Kıvılcımlar: 0 / 3   |   Süre: 00:00", 20, TextAlignmentOptions.Center, new Color(0.76f, 0.93f, 1f, 1f), FontStyles.Bold, 0f, false);
+            SetField(ui, "levelCompleteStatsText", banStatsTxt);
+
             string nextBtnText = string.IsNullOrEmpty(spec.NextSceneName) ? "Baştan Oyna" : "Sonraki Bölüm ->";
             Button nextBtn = CreateSimpleTextButton(bannerGo.transform, uiFont, "NextLevelBtn", nextBtnText, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(270f, 50f));
             TMP_Text nextBtnLabel = nextBtn.GetComponentInChildren<TMP_Text>();
             SetField(ui, "nextLevelButton", nextBtn);
             SetField(ui, "nextLevelButtonLabel", nextBtnLabel);
             SetField(ui, "levelCompleteBanner", bannerGo);
+
+            if (string.IsNullOrEmpty(spec.NextSceneName))
+            {
+                BuildFinaleVictoryPanel(canvasGo.transform, uiFont, ui);
+            }
         }
 
         private static void BuildMainMenuScene(string scenePath)
@@ -2094,7 +2295,8 @@ namespace MatchstickAndInk.EditorTools
             // 4. Level Select Modal Panel (all 10 levels)
             LevelSpec[] levels = GetAllLevelSpecs();
             GameObject levelSelectPanel = BuildLevelSelectModal(canvasGo.transform, uiFont, levels, btnSecondary, btnDarkInk,
-                out Button[] levelButtons, out string[] levelSceneNames, out Button closeLevelSelectBtn);
+                out Button[] levelButtons, out string[] levelSceneNames, out TMP_Text progressSummaryText,
+                out TMP_Text[] levelStatusLabels, out string[] levelDisplayNames, out Button closeLevelSelectBtn);
 
             // 5. Controls Guide Modal Panel (reuses existing guide card cleanly)
             GameObject controlsPanel = CreateModalOverlay(canvasGo.transform, "ControlsModal");
@@ -2113,6 +2315,9 @@ namespace MatchstickAndInk.EditorTools
             SetField(menuCtrl, "closeLevelSelectButton", closeLevelSelectBtn);
             SetField(menuCtrl, "levelButtons", levelButtons);
             SetField(menuCtrl, "levelSceneNames", levelSceneNames);
+            SetField(menuCtrl, "progressSummaryText", progressSummaryText);
+            SetField(menuCtrl, "levelStatusLabels", levelStatusLabels);
+            SetField(menuCtrl, "levelDisplayNames", levelDisplayNames);
             SetField(menuCtrl, "controlsPanel", controlsPanel);
             SetField(menuCtrl, "closeControlsButton", closeControlsBtn);
 
@@ -2181,8 +2386,73 @@ namespace MatchstickAndInk.EditorTools
             return overlay;
         }
 
+        private static void BuildFinaleVictoryPanel(Transform parent, TMP_FontAsset uiFont, UIManager ui)
+        {
+            GameObject overlay = CreateModalOverlay(parent, "FinalePanel");
+            Image overlayImg = overlay.GetComponent<Image>();
+            overlayImg.color = new Color(0.04f, 0.06f, 0.12f, 0.86f);
+
+            GameObject card = new GameObject("FinaleCard");
+            card.transform.SetParent(overlay.transform, false);
+            RectTransform cardRt = card.AddComponent<RectTransform>();
+            cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRt.sizeDelta = new Vector2(1120f, 830f);
+            Image cardBg = card.AddComponent<Image>();
+            cardBg.color = new Color(0.09f, 0.13f, 0.22f, 0.97f);
+
+            GameObject headerGo = new GameObject("FinaleTitle");
+            headerGo.transform.SetParent(card.transform, false);
+            RectTransform hRt = headerGo.AddComponent<RectTransform>();
+            hRt.anchorMin = hRt.anchorMax = new Vector2(0.5f, 1f);
+            hRt.pivot = new Vector2(0.5f, 1f);
+            hRt.anchoredPosition = new Vector2(0f, -22f);
+            hRt.sizeDelta = new Vector2(1040f, 54f);
+            CreateUiText(headerGo, uiFont, "YOLCULUK TAMAMLANDI!", 42, TextAlignmentOptions.Center,
+                new Color(1f, 0.90f, 0.54f, 1f), FontStyles.Bold, 0f, false);
+
+            GameObject illuGo = new GameObject("FinaleIllustration");
+            illuGo.transform.SetParent(card.transform, false);
+            RectTransform illuRt = illuGo.AddComponent<RectTransform>();
+            illuRt.anchorMin = illuRt.anchorMax = new Vector2(0.5f, 1f);
+            illuRt.pivot = new Vector2(0.5f, 1f);
+            illuRt.anchoredPosition = new Vector2(0f, -86f);
+            illuRt.sizeDelta = new Vector2(860f, 484f);
+            Image illuImg = illuGo.AddComponent<Image>();
+            illuImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenu/UI_Finale_Illustration.png");
+            illuImg.preserveAspect = true;
+            illuImg.raycastTarget = false;
+
+            GameObject statsGo = new GameObject("FinaleStatsText");
+            statsGo.transform.SetParent(card.transform, false);
+            RectTransform stRt = statsGo.AddComponent<RectTransform>();
+            stRt.anchorMin = stRt.anchorMax = new Vector2(0.5f, 1f);
+            stRt.pivot = new Vector2(0.5f, 1f);
+            stRt.anchoredPosition = new Vector2(0f, -582f);
+            stRt.sizeDelta = new Vector2(980f, 120f);
+            TMP_Text statsTxt = CreateUiText(statsGo, uiFont,
+                "Bölüm 10 Kıvılcımları: 0 / 3   |   Süre: 00:00\nToplam Kıvılcım: 0 / 30   |   Tamamlanan Bölüm: 10 / 10",
+                22, TextAlignmentOptions.Center, new Color(0.92f, 0.96f, 1f, 1f), FontStyles.Bold, 0f, false);
+
+            Sprite btnPrimary = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenu/UI_MenuBtn_Primary_Hover.png");
+            Sprite btnSecondary = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenu/UI_MenuBtn_Secondary.png");
+
+            Button mainMenuBtn = CreateArtMenuButton(card.transform, uiFont, "Btn_FinaleMainMenu", "ANA MENÜ",
+                btnPrimary, null, new Vector2(-195f, -708f), new Vector2(340f, 94f),
+                new Color(0.18f, 0.22f, 0.34f, 1f), 24);
+            Button replayBtn = CreateArtMenuButton(card.transform, uiFont, "Btn_FinaleReplay", "BAŞTAN OYNA",
+                btnSecondary, null, new Vector2(195f, -708f), new Vector2(340f, 94f),
+                new Color(0.18f, 0.22f, 0.34f, 1f), 24);
+
+            overlay.SetActive(false);
+            SetField(ui, "finalePanel", overlay);
+            SetField(ui, "finaleStatsText", statsTxt);
+            SetField(ui, "finaleMainMenuButton", mainMenuBtn);
+            SetField(ui, "finaleReplayButton", replayBtn);
+        }
+
         private static GameObject BuildLevelSelectModal(Transform parent, TMP_FontAsset uiFont, LevelSpec[] levels,
-            Sprite btnSecondary, Sprite btnDarkInk, out Button[] levelButtons, out string[] levelSceneNames, out Button closeBtn)
+            Sprite btnSecondary, Sprite btnDarkInk, out Button[] levelButtons, out string[] levelSceneNames,
+            out TMP_Text progressSummaryText, out TMP_Text[] levelStatusLabels, out string[] levelDisplayNames, out Button closeBtn)
         {
             GameObject overlay = CreateModalOverlay(parent, "LevelSelectModal");
 
@@ -2190,7 +2460,7 @@ namespace MatchstickAndInk.EditorTools
             card.transform.SetParent(overlay.transform, false);
             RectTransform cardRt = card.AddComponent<RectTransform>();
             cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            cardRt.sizeDelta = new Vector2(1240f, 820f);
+            cardRt.sizeDelta = new Vector2(1240f, 845f);
             Image cardBg = card.AddComponent<Image>();
             cardBg.color = new Color(0.11f, 0.15f, 0.24f, 0.96f);
 
@@ -2199,30 +2469,63 @@ namespace MatchstickAndInk.EditorTools
             RectTransform trt = titleGo.AddComponent<RectTransform>();
             trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 1f);
             trt.pivot = new Vector2(0.5f, 1f);
-            trt.anchoredPosition = new Vector2(0f, -26f);
-            trt.sizeDelta = new Vector2(1000f, 56f);
-            CreateUiText(titleGo, uiFont, "BÖLÜM SEÇİMİ", 40, TextAlignmentOptions.Center,
+            trt.anchoredPosition = new Vector2(0f, -20f);
+            trt.sizeDelta = new Vector2(1000f, 52f);
+            CreateUiText(titleGo, uiFont, "BÖLÜM SEÇİMİ", 38, TextAlignmentOptions.Center,
                 new Color(1f, 0.91f, 0.58f, 1f), FontStyles.Bold, 0f, false);
+
+            GameObject summaryGo = new GameObject("ProgressSummaryText");
+            summaryGo.transform.SetParent(card.transform, false);
+            RectTransform srt = summaryGo.AddComponent<RectTransform>();
+            srt.anchorMin = srt.anchorMax = new Vector2(0.5f, 1f);
+            srt.pivot = new Vector2(0.5f, 1f);
+            srt.anchoredPosition = new Vector2(0f, -72f);
+            srt.sizeDelta = new Vector2(1000f, 34f);
+            progressSummaryText = CreateUiText(summaryGo, uiFont, "Tamamlanan: 0 / 10   |   Toplam Kıvılcım: 0 / 30", 21,
+                TextAlignmentOptions.Center, new Color(0.76f, 0.93f, 1f, 1f), FontStyles.Bold, 0f, false);
 
             levelButtons = new Button[levels.Length];
             levelSceneNames = new string[levels.Length];
+            levelStatusLabels = new TMP_Text[levels.Length];
+            levelDisplayNames = new string[levels.Length];
 
             for (int i = 0; i < levels.Length; i++)
             {
                 int row = i / 2;
                 int col = i % 2;
                 float x = (col == 0) ? -275f : 275f;
-                float y = -112f - row * 110f;
+                float y = -114f - row * 112f;
 
                 Button lvlBtn = CreateArtMenuButton(card.transform, uiFont, $"LevelBtn_{levels[i].Number}",
                     $"{levels[i].Number}. {levels[i].DisplayName}", btnSecondary, null,
-                    new Vector2(x, y), new Vector2(480f, 96f), new Color(0.18f, 0.22f, 0.34f, 1f), 22);
+                    new Vector2(x, y), new Vector2(480f, 100f), new Color(0.18f, 0.22f, 0.34f, 1f), 20);
+
+                Transform titleChild = lvlBtn.transform.Find("Label");
+                if (titleChild != null)
+                {
+                    RectTransform lrt = titleChild.GetComponent<RectTransform>();
+                    lrt.offsetMin = new Vector2(24f, 34f);
+                    lrt.offsetMax = new Vector2(-24f, -8f);
+                }
+
+                GameObject statusGo = new GameObject($"LevelStatus_{levels[i].Number}");
+                statusGo.transform.SetParent(lvlBtn.transform, false);
+                RectTransform stRt = statusGo.AddComponent<RectTransform>();
+                stRt.anchorMin = Vector2.zero;
+                stRt.anchorMax = Vector2.one;
+                stRt.offsetMin = new Vector2(24f, 10f);
+                stRt.offsetMax = new Vector2(-24f, -44f);
+                TMP_Text stTxt = CreateUiText(statusGo, uiFont, "AÇIK  |  0/3 Kıvılcım", 15, TextAlignmentOptions.Center,
+                    new Color(0.26f, 0.34f, 0.48f, 0.92f), FontStyles.Bold, 0f, false);
+
                 levelButtons[i] = lvlBtn;
                 levelSceneNames[i] = levels[i].SceneName;
+                levelStatusLabels[i] = stTxt;
+                levelDisplayNames[i] = levels[i].DisplayName;
             }
 
             closeBtn = CreateArtMenuButton(card.transform, uiFont, "CloseLevelSelectBtn", "GERİ  (Esc)",
-                btnDarkInk, null, new Vector2(0f, -685f), new Vector2(300f, 98f),
+                btnDarkInk, null, new Vector2(0f, -714f), new Vector2(300f, 98f),
                 new Color(0.93f, 0.95f, 0.99f, 1f), 24);
 
             overlay.SetActive(false);
@@ -2646,6 +2949,22 @@ namespace MatchstickAndInk.EditorTools
                 for (int i = 0; i < btns.Length; i++)
                 {
                     prop.GetArrayElementAtIndex(i).objectReferenceValue = btns[i];
+                }
+            }
+            else if (value is TMP_Text[] tmps)
+            {
+                prop.arraySize = tmps.Length;
+                for (int i = 0; i < tmps.Length; i++)
+                {
+                    prop.GetArrayElementAtIndex(i).objectReferenceValue = tmps[i];
+                }
+            }
+            else if (value is Sprite[] sprites)
+            {
+                prop.arraySize = sprites.Length;
+                for (int i = 0; i < sprites.Length; i++)
+                {
+                    prop.GetArrayElementAtIndex(i).objectReferenceValue = sprites[i];
                 }
             }
             else if (value is string[] strs)

@@ -1,5 +1,148 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1631017305233788568
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3164297053451883554}
+  - component: {fileID: 2899234769969737848}
+  - component: {fileID: 9058532020223325424}
+  m_Layer: 0
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3164297053451883554
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1631017305233788568}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5851063802841958969}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &2899234769969737848
+SpriteRenderer:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1631017305233788568}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 6
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: -5901051769750840496, guid: 6474bf37c04a46547aee1aee048b250f, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 2, y: 2}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
+--- !u!114 &9058532020223325424
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1631017305233788568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44dd1671d5dc9d94abef3283d893362d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MatchstickAndInk.SpriteSheetAnimator
+  idleFrames:
+  - {fileID: -5901051769750840496, guid: 6474bf37c04a46547aee1aee048b250f, type: 3}
+  - {fileID: -934164019239172832, guid: 6474bf37c04a46547aee1aee048b250f, type: 3}
+  - {fileID: 7358794714024507529, guid: 6474bf37c04a46547aee1aee048b250f, type: 3}
+  - {fileID: 3628404460309136650, guid: 6474bf37c04a46547aee1aee048b250f, type: 3}
+  - {fileID: 1478954986786894463, guid: 6474bf37c04a46547aee1aee048b250f, type: 3}
+  - {fileID: 608287259339880813, guid: 6474bf37c04a46547aee1aee048b250f, type: 3}
+  - {fileID: -3608356039166640806, guid: 6474bf37c04a46547aee1aee048b250f, type: 3}
+  - {fileID: -6530109972952053586, guid: 6474bf37c04a46547aee1aee048b250f, type: 3}
+  moveFrames:
+  - {fileID: 8816553866729099390, guid: d83948c8a8e56134eb40d91db0c9e458, type: 3}
+  - {fileID: -4528320651781528042, guid: d83948c8a8e56134eb40d91db0c9e458, type: 3}
+  - {fileID: -7523805879719762444, guid: d83948c8a8e56134eb40d91db0c9e458, type: 3}
+  - {fileID: 7481144799676469440, guid: d83948c8a8e56134eb40d91db0c9e458, type: 3}
+  - {fileID: -5627519023828994769, guid: d83948c8a8e56134eb40d91db0c9e458, type: 3}
+  - {fileID: -1748073307652610947, guid: d83948c8a8e56134eb40d91db0c9e458, type: 3}
+  - {fileID: -1321731641531374225, guid: d83948c8a8e56134eb40d91db0c9e458, type: 3}
+  - {fileID: 343037933538885914, guid: d83948c8a8e56134eb40d91db0c9e458, type: 3}
+  jumpFrames:
+  - {fileID: 513401784410881707, guid: ffe88a2a274ddb644b1b00e0df081660, type: 3}
+  - {fileID: -3402050121506002788, guid: ffe88a2a274ddb644b1b00e0df081660, type: 3}
+  - {fileID: -4409478162029510902, guid: ffe88a2a274ddb644b1b00e0df081660, type: 3}
+  - {fileID: -7879594090477595250, guid: ffe88a2a274ddb644b1b00e0df081660, type: 3}
+  - {fileID: 7655828883177977542, guid: ffe88a2a274ddb644b1b00e0df081660, type: 3}
+  - {fileID: 5302863467828547302, guid: ffe88a2a274ddb644b1b00e0df081660, type: 3}
+  - {fileID: 1040981090995184088, guid: ffe88a2a274ddb644b1b00e0df081660, type: 3}
+  - {fileID: 4223165906003044136, guid: ffe88a2a274ddb644b1b00e0df081660, type: 3}
+  actionFrames:
+  - {fileID: 6281321803805342013, guid: 3ddca5bc1ed2fb143a8da0748e35820b, type: 3}
+  - {fileID: -4726926540831871920, guid: 3ddca5bc1ed2fb143a8da0748e35820b, type: 3}
+  - {fileID: 1320734661534149132, guid: 3ddca5bc1ed2fb143a8da0748e35820b, type: 3}
+  - {fileID: 577072055036976665, guid: 3ddca5bc1ed2fb143a8da0748e35820b, type: 3}
+  - {fileID: 4375713233727456388, guid: 3ddca5bc1ed2fb143a8da0748e35820b, type: 3}
+  idleFps: 10
+  moveFps: 13
+  jumpFps: 11
+  actionFps: 12
+  optionalAnimator: {fileID: 0}
 --- !u!1 &2318583014564355648
 GameObject:
   m_ObjectHideFlags: 0
@@ -50,7 +193,7 @@ MonoBehaviour:
   m_Light2DProvider:
     rid: -2
   m_SelectionSources:
-    rid: 8379861079120674939
+    rid: 8379861079120675070
   m_FalloffIntensity: 0.5
   m_Color: {r: 0.76, g: 0.92, b: 1, a: 1}
   m_Intensity: 0.65
@@ -98,7 +241,7 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 8379861079120674939
+    - rid: 8379861079120675070
       type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
       data:
         m_SelectedHashCode: 3
@@ -113,11 +256,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5851063802841958969}
-  - component: {fileID: 797465473479217}
   - component: {fileID: 3315615114585633498}
   - component: {fileID: 3095336943733760537}
-  - component: {fileID: 6494729366207368270}
   - component: {fileID: 4407355356474661838}
+  - component: {fileID: 1746315133776148293}
   m_Layer: 0
   m_Name: Luma
   m_TagString: Untagged
@@ -138,69 +280,10 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 3164297053451883554}
   - {fileID: 5190856386401454725}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!212 &797465473479217
-SpriteRenderer:
-  serializedVersion: 3
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6360140108705527660}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 0
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 0
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 6
-  m_MaskInteraction: 0
-  m_Sprite: {fileID: 4488957065236833754, guid: 13adcb0d7f3de174d96aca4efab9bbef, type: 3}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_FlipX: 0
-  m_FlipY: 0
-  m_DrawMode: 0
-  m_Size: {x: 2, y: 2}
-  m_AdaptiveModeThreshold: 0.5
-  m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
-  m_SpriteSortPoint: 0
-  m_BlendShapeWeights: []
 --- !u!50 &3315615114585633498
 Rigidbody2D:
   serializedVersion: 5
@@ -216,7 +299,7 @@ Rigidbody2D:
   m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
-  m_GravityScale: 2
+  m_GravityScale: 1.55
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -265,46 +348,6 @@ CapsuleCollider2D:
   m_Offset: {x: 0, y: -0.02}
   m_Size: {x: 0.75, y: 1.15}
   m_Direction: 0
---- !u!114 &6494729366207368270
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6360140108705527660}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 44dd1671d5dc9d94abef3283d893362d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MatchstickAndInk.SpriteSheetAnimator
-  idleFrames:
-  - {fileID: 4488957065236833754, guid: 13adcb0d7f3de174d96aca4efab9bbef, type: 3}
-  - {fileID: 7160965029619735433, guid: 13adcb0d7f3de174d96aca4efab9bbef, type: 3}
-  - {fileID: -8379622055967538678, guid: 13adcb0d7f3de174d96aca4efab9bbef, type: 3}
-  - {fileID: 6840020067534334280, guid: 13adcb0d7f3de174d96aca4efab9bbef, type: 3}
-  moveFrames:
-  - {fileID: -4204132029539202393, guid: 86c79cebc33e9ac408d1ca58f426c5f5, type: 3}
-  - {fileID: 2356513577973492950, guid: 86c79cebc33e9ac408d1ca58f426c5f5, type: 3}
-  - {fileID: 4886753416599061281, guid: 86c79cebc33e9ac408d1ca58f426c5f5, type: 3}
-  - {fileID: 4899377357134703472, guid: 86c79cebc33e9ac408d1ca58f426c5f5, type: 3}
-  - {fileID: 5751443160474330019, guid: 86c79cebc33e9ac408d1ca58f426c5f5, type: 3}
-  jumpFrames:
-  - {fileID: -8762632423323258430, guid: 2fcd5b6cb365396429ae1ae665db797e, type: 3}
-  - {fileID: -2325662908798004678, guid: 2fcd5b6cb365396429ae1ae665db797e, type: 3}
-  - {fileID: 3035645788370629529, guid: 2fcd5b6cb365396429ae1ae665db797e, type: 3}
-  - {fileID: 8270158788304481613, guid: 2fcd5b6cb365396429ae1ae665db797e, type: 3}
-  - {fileID: 951051112951040262, guid: 2fcd5b6cb365396429ae1ae665db797e, type: 3}
-  actionFrames:
-  - {fileID: 6281321803805342013, guid: 3ddca5bc1ed2fb143a8da0748e35820b, type: 3}
-  - {fileID: -4726926540831871920, guid: 3ddca5bc1ed2fb143a8da0748e35820b, type: 3}
-  - {fileID: 1320734661534149132, guid: 3ddca5bc1ed2fb143a8da0748e35820b, type: 3}
-  - {fileID: 577072055036976665, guid: 3ddca5bc1ed2fb143a8da0748e35820b, type: 3}
-  - {fileID: 4375713233727456388, guid: 3ddca5bc1ed2fb143a8da0748e35820b, type: 3}
-  idleFps: 6
-  moveFps: 10
-  jumpFps: 10
-  actionFps: 12
-  optionalAnimator: {fileID: 0}
 --- !u!114 &4407355356474661838
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -318,9 +361,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MatchstickAndInk.LumaController
   moveSpeed: 6
-  acceleration: 45
-  deceleration: 55
+  accelResponse: 8.5
+  decelResponse: 6.5
+  airControlMultiplier: 0.88
   jumpForce: 11
+  apexHangThreshold: 1.6
+  apexGravityMultiplier: 0.72
+  jumpCutMultiplier: 0.58
   coyoteTime: 0.12
   jumpBufferTime: 0.12
   groundLayer:
@@ -332,6 +379,16 @@ MonoBehaviour:
   knockbackHorizontal: 5.5
   knockbackVertical: 5
   spriteFacesRightByDefault: 1
+  activeHoverBaseY: 0
+  activeHoverBobAmplitude: 0
+  activeHoverBobFrequency: 2.6
+  idleBreathScaleAmplitude: 0.025
+  idleBreathFrequency: 2.8
+  activeMoveTiltAngle: 9
+  visualTiltSpeed: 10
+  visualScaleReturnSpeed: 12
+  jumpStretchScale: {x: 0.86, y: 1.16}
+  landSquashScale: {x: 1.16, y: 0.85}
   companionFollowDistance: 2
   companionHoverHeight: 0.85
   companionFollowResponse: 4.6
@@ -341,7 +398,8 @@ MonoBehaviour:
   companionBobFrequency: 2.4
   companionMaxLeashDistance: 7.5
   companionTiltAngle: 10
-  glideFallSpeed: 1.75
+  glideFallSpeed: 1.45
+  glideDamping: 9
   abilityRadius: 2.6
   abilityCooldown: 0.45
   abilityEnergyCost: 15
@@ -349,3 +407,28 @@ MonoBehaviour:
   healAmountHalfHearts: 2
   healCooldown: 2.5
   bloomVfxPrefab: {fileID: 6141633894230126218, guid: 25e0d57d64078f249828dc635d22def5, type: 3}
+--- !u!114 &1746315133776148293
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6360140108705527660}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fcc044bfffbb51488b70a82585dfce6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MatchstickAndInk.SpiritTrailEmitter
+  moteSprites:
+  - {fileID: 21300000, guid: a14bdf8d464997a468a6b1bd7e5a834f, type: 3}
+  - {fileID: 21300000, guid: 533f18b48eecad34f9bbfac3a90cdd45, type: 3}
+  primaryTint: {r: 0.75, g: 0.96, b: 1, a: 0.85}
+  secondaryTint: {r: 1, g: 0.92, b: 0.65, a: 0.8}
+  sortingOrder: 5
+  emitInterval: 0.085
+  fastEmitInterval: 0.042
+  minSpeedToEmit: 0.65
+  moteLifetime: 0.55
+  moteScaleRange: {x: 0.16, y: 0.3}
+  gravityAccel: -0.45
+  emitOffset: {x: 0, y: -0.05, z: 0}

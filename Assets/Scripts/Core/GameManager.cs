@@ -6,7 +6,7 @@ namespace MatchstickAndInk
 {
     /// <summary>
     /// Central game state coordinator: manages the shared 3-heart (6 half-heart) health pool,
-    /// shared ability energy bar, active checkpoint position, respawn flow, and level progression.
+    /// shared ability energy bar, Light Sparks, clear timer, active checkpoint position, and level progression.
     /// </summary>
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
@@ -27,8 +27,9 @@ namespace MatchstickAndInk
         [Header("Level Info & Progression")]
         [SerializeField] private int levelNumber = 1;
         [SerializeField] private int totalLevels = 10;
-        [SerializeField] private string levelDisplayName = "Uyanis Cayiri";
+        [SerializeField] private string levelDisplayName = "Uyanış Çayırı";
         [SerializeField] private string nextSceneName = "";
+        [SerializeField] private int totalSparksInLevel = 3;
 
         [Header("Respawn References")]
         [SerializeField] private CharacterSwitcher characterSwitcher;
@@ -48,9 +49,13 @@ namespace MatchstickAndInk
         public string NextSceneName => nextSceneName;
         public bool HasNextLevel => !string.IsNullOrEmpty(nextSceneName);
         public bool IsLevelCompleted { get; private set; }
+        public int SparksCollectedThisLevel { get; private set; }
+        public int TotalSparksInLevel => totalSparksInLevel;
+        public float LevelElapsedTime { get; private set; }
 
         public event Action<int, int> OnHealthChanged;
         public event Action<float, float> OnAbilityEnergyChanged;
+        public event Action<int, int> OnSparksChanged;
         public event Action<Vector3> OnCheckpointChanged;
         public event Action OnLevelCompleted;
 
@@ -85,6 +90,22 @@ namespace MatchstickAndInk
 
             OnHealthChanged?.Invoke(CurrentHalfHearts, maxHalfHearts);
             OnAbilityEnergyChanged?.Invoke(CurrentAbilityEnergy, maxAbilityEnergy);
+            OnSparksChanged?.Invoke(SparksCollectedThisLevel, totalSparksInLevel);
+        }
+
+        private void Update()
+        {
+            if (!IsLevelCompleted)
+            {
+                LevelElapsedTime += Time.deltaTime;
+            }
+        }
+
+        public void CollectSpark()
+        {
+            if (IsLevelCompleted) return;
+            SparksCollectedThisLevel = Mathf.Min(totalSparksInLevel, SparksCollectedThisLevel + 1);
+            OnSparksChanged?.Invoke(SparksCollectedThisLevel, totalSparksInLevel);
         }
 
         public void TakeDamage(int halfHearts)
@@ -161,6 +182,7 @@ namespace MatchstickAndInk
             if (IsLevelCompleted) return;
             IsLevelCompleted = true;
             RefillAbilityEnergy();
+            ProgressManager.RecordLevelCompletion(levelNumber, SparksCollectedThisLevel, LevelElapsedTime);
             OnLevelCompleted?.Invoke();
         }
 
@@ -168,19 +190,29 @@ namespace MatchstickAndInk
         {
             if (!string.IsNullOrEmpty(nextSceneName))
             {
-                SceneManager.LoadScene(nextSceneName);
+                SceneTransitionFader.LoadSceneWithFade(nextSceneName);
                 return;
             }
 
             int nextIndex = SceneManager.GetActiveScene().buildIndex + 1;
             if (nextIndex < SceneManager.sceneCountInBuildSettings)
             {
-                SceneManager.LoadScene(nextIndex);
+                SceneTransitionFader.LoadSceneWithFade(nextIndex);
             }
             else if (SceneManager.sceneCountInBuildSettings > 0)
             {
-                SceneManager.LoadScene(0);
+                SceneTransitionFader.LoadSceneWithFade(0);
             }
+        }
+
+        public void LoadMainMenu()
+        {
+            SceneTransitionFader.LoadSceneWithFade("MainMenu");
+        }
+
+        public void RestartFromLevel1()
+        {
+            SceneTransitionFader.LoadSceneWithFade("Level1_Tutorial");
         }
     }
 }

@@ -4,7 +4,7 @@ namespace MatchstickAndInk
 {
     /// <summary>
     /// Smoothly follows the currently active character (Luma or Nox) with directional look-ahead,
-    /// viewport-aware level bounds clamping, and clean switching between spirits.
+    /// viewport-aware level bounds clamping, Perlin micro-shake, and clean switching between spirits.
     /// </summary>
     [DefaultExecutionOrder(100)]
     public class CameraFollow2D : MonoBehaviour
@@ -26,13 +26,18 @@ namespace MatchstickAndInk
         [SerializeField] private Vector2 maxBounds = new Vector2(65.5f, 10.5f);
 
         private Camera _cam;
+        private Vector3 _basePosition;
         private Vector3 _velocity;
         private float _currentLookAhead;
         private float _switchTimer;
+        private float _shakeIntensity;
+        private float _shakeTimer;
+        private float _shakeDuration;
 
         private void Awake()
         {
             _cam = GetComponent<Camera>();
+            _basePosition = transform.position;
         }
 
         private void OnEnable()
@@ -61,6 +66,13 @@ namespace MatchstickAndInk
             _switchTimer = 0.5f;
         }
 
+        public void AddShake(float intensity, float duration)
+        {
+            _shakeIntensity = Mathf.Max(_shakeIntensity, intensity);
+            _shakeDuration = Mathf.Max(_shakeDuration, duration);
+            _shakeTimer = Mathf.Max(_shakeTimer, duration);
+        }
+
         public void SnapToActiveCharacter()
         {
             if (characterSwitcher == null) return;
@@ -72,27 +84,46 @@ namespace MatchstickAndInk
             _currentLookAhead = target.IsFacingRight ? lookAheadX : -lookAheadX;
             Vector3 targetPos = target.transform.position + followOffset + new Vector3(_currentLookAhead, 0f, 0f);
             targetPos.z = followOffset.z;
-            transform.position = ClampToBounds(targetPos);
+            _basePosition = ClampToBounds(targetPos);
+            transform.position = _basePosition;
             _velocity = Vector3.zero;
         }
 
         private void LateUpdate()
         {
-            if (characterSwitcher == null || characterSwitcher.ActiveCharacter == null)
-                return;
+            if (characterSwitcher != null && characterSwitcher.ActiveCharacter != null)
+            {
+                CharacterBase target = characterSwitcher.ActiveCharacter;
+                float desiredLookAhead = target.IsFacingRight ? lookAheadX : -lookAheadX;
+                _currentLookAhead = Mathf.Lerp(_currentLookAhead, desiredLookAhead, lookAheadSmooth * Time.deltaTime);
 
-            CharacterBase target = characterSwitcher.ActiveCharacter;
-            float desiredLookAhead = target.IsFacingRight ? lookAheadX : -lookAheadX;
-            _currentLookAhead = Mathf.Lerp(_currentLookAhead, desiredLookAhead, lookAheadSmooth * Time.deltaTime);
+                Vector3 targetPos = target.transform.position + followOffset + new Vector3(_currentLookAhead, 0f, 0f);
+                targetPos.z = followOffset.z;
+                targetPos = ClampToBounds(targetPos);
 
-            Vector3 targetPos = target.transform.position + followOffset + new Vector3(_currentLookAhead, 0f, 0f);
-            targetPos.z = followOffset.z;
-            targetPos = ClampToBounds(targetPos);
+                float activeSmooth = _switchTimer > 0f ? switchSmoothTime : smoothTime;
+                if (_switchTimer > 0f) _switchTimer -= Time.deltaTime;
 
-            float activeSmooth = _switchTimer > 0f ? switchSmoothTime : smoothTime;
-            if (_switchTimer > 0f) _switchTimer -= Time.deltaTime;
+                _basePosition = Vector3.SmoothDamp(_basePosition, targetPos, ref _velocity, activeSmooth);
+            }
 
-            transform.position = Vector3.SmoothDamp(transform.position, targetPos, ref _velocity, activeSmooth);
+            Vector3 shakeOffset = Vector3.zero;
+            if (_shakeTimer > 0f)
+            {
+                _shakeTimer -= Time.unscaledDeltaTime;
+                float damping = _shakeDuration > 0.001f ? Mathf.Clamp01(_shakeTimer / _shakeDuration) : 0f;
+                float t = Time.unscaledTime * 34f;
+                float ox = (Mathf.PerlinNoise(t, 1.7f) - 0.5f) * 2f;
+                float oy = (Mathf.PerlinNoise(9.3f, t) - 0.5f) * 2f;
+                shakeOffset = new Vector3(ox, oy, 0f) * (_shakeIntensity * damping);
+                if (_shakeTimer <= 0f)
+                {
+                    _shakeIntensity = 0f;
+                    _shakeDuration = 0f;
+                }
+            }
+
+            transform.position = _basePosition + shakeOffset;
         }
 
         private Vector3 ClampToBounds(Vector3 targetPos)
