@@ -133,7 +133,7 @@ BoxCollider2D:
   m_Enabled: 1
   serializedVersion: 3
   m_Density: 1
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 6200000, guid: 8d204fd8b5a6d964289102e02d0caf47, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -157,7 +157,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0.42}
+  m_Offset: {x: 0, y: 0.425}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.0625}
@@ -167,8 +167,8 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.88, y: 0.85}
-  m_EdgeRadius: 0
+  m_Size: {x: 0.72, y: 0.69}
+  m_EdgeRadius: 0.08
 --- !u!114 &182319998202032043
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -236,11 +236,22 @@ MonoBehaviour:
   knockbackHorizontal: 5.5
   knockbackVertical: 5
   spriteFacesRightByDefault: 1
+  companionFollowDistance: 2
+  companionHoverHeight: 0.85
+  companionFollowResponse: 4.6
+  companionVelLerp: 7.5
+  companionMaxSpeed: 14.5
+  companionBobAmplitude: 0.22
+  companionBobFrequency: 2.4
+  companionMaxLeashDistance: 7.5
+  companionTiltAngle: 10
   dashSpeed: 15.5
   dashDuration: 0.22
   dashCooldown: 0.65
   dashHitRadius: 0.9
+  dashEnergyCost: 12
   inkSplashVfxPrefab: {fileID: 3943041755536952574, guid: 01d1934fe1ece534cb63227fd28786d2, type: 3}
   igniteRadius: 2.5
   igniteCooldown: 0.5
+  igniteEnergyCost: 15
   igniteVfxPrefab: {fileID: 5896890397759842363, guid: d15aab31afe8bb543abfb5db9dd46133, type: 3}

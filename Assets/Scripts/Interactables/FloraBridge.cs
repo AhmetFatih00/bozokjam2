@@ -13,7 +13,7 @@ namespace MatchstickAndInk
         [SerializeField] private Sprite sproutSprite;
         [SerializeField] private Sprite bridgeSprite;
         [Tooltip("Solid walkable collider enabled once the bridge finishes blooming.")]
-        [SerializeField] private BoxCollider2D bridgeSolidCollider;
+        [SerializeField] private Collider2D bridgeSolidCollider;
         [Tooltip("Trigger collider used so Luma's OverlapCircle detects the sprout easily.")]
         [SerializeField] private Collider2D interactTrigger;
 

@@ -14,6 +14,7 @@ namespace MatchstickAndInk
         [Header("Bloom Cast Ability (E)")]
         [SerializeField] private float abilityRadius = 2.6f;
         [SerializeField] private float abilityCooldown = 0.45f;
+        [SerializeField] private float abilityEnergyCost = 15f;
         [SerializeField] private float healNoxRadius = 2.6f;
         [SerializeField] private int healAmountHalfHearts = 2;
         [SerializeField] private float healCooldown = 2.5f;
@@ -55,6 +56,11 @@ namespace MatchstickAndInk
         {
             if (_abilityCooldownTimer > 0f) return;
             _abilityCooldownTimer = abilityCooldown;
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.ConsumeAbilityEnergy(abilityEnergyCost);
+            }
 
             if (SheetAnimator != null)
             {

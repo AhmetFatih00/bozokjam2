@@ -1,5 +1,9 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 namespace MatchstickAndInk
 {
@@ -29,21 +33,35 @@ namespace MatchstickAndInk
         [SerializeField] private Color activePortraitTint = Color.white;
         [SerializeField] private Color inactivePortraitTint = new Color(0.68f, 0.72f, 0.82f, 0.82f);
 
-        [Header("Tether Tension Bar")]
+        [Header("Ability Energy Bar")]
         [SerializeField] private Image tetherFillImage;
-        [SerializeField] private Color tetherRelaxedColor = new Color(0.56f, 0.90f, 0.96f, 1f);
-        [SerializeField] private Color tetherStrainedColor = new Color(0.98f, 0.76f, 0.40f, 1f);
+        [SerializeField] private Color energyFullColor = new Color(0.40f, 0.88f, 1.0f, 1f);
+        [SerializeField] private Color energyMidColor = new Color(0.24f, 0.58f, 0.98f, 1f);
+        [SerializeField] private Color energyLowColor = new Color(0.98f, 0.72f, 0.36f, 1f);
 
         [Header("Mobile Touch Controls")]
         [SerializeField] private GameObject mobileControlsRoot;
         [SerializeField] private bool showMobileControlsOnStart;
         [SerializeField] private Button toggleMobileButton;
 
-        [Header("Level Complete Banner")]
+        [Header("Level Complete & Progression")]
         [SerializeField] private GameObject levelCompleteBanner;
-        [SerializeField] private Text statusHintText;
+        [SerializeField] private TMP_Text statusHintText;
+        [SerializeField] private TMP_Text levelTitleText;
+        [SerializeField] private Button nextLevelButton;
+        [SerializeField] private TMP_Text nextLevelButtonLabel;
+
+        [Header("Controls & Abilities Guide")]
+        [SerializeField] private GameObject guidePanel;
+        [SerializeField] private Button openGuideButton;
+        [SerializeField] private Button closeGuideButton;
+        [SerializeField] private bool showGuideOnStartIfDirectLevel1;
 
         private bool _mobileVisible;
+        private bool _guideVisible;
+        private float _displayedEnergy = 1f;
+        private float _targetEnergy = 1f;
+        private int _lastDisplayedHalfHearts = -1;
 
         private void Awake()
         {
@@ -56,6 +74,15 @@ namespace MatchstickAndInk
             {
                 levelCompleteBanner.SetActive(false);
             }
+            if (guidePanel != null)
+            {
+                guidePanel.SetActive(false);
+            }
+            if (tetherFillImage != null)
+            {
+                tetherFillImage.fillAmount = 1f;
+                tetherFillImage.color = energyFullColor;
+            }
         }
 
         private void OnEnable()
@@ -63,6 +90,7 @@ namespace MatchstickAndInk
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnHealthChanged += UpdateHearts;
+                GameManager.Instance.OnAbilityEnergyChanged += HandleAbilityEnergyChanged;
                 GameManager.Instance.OnLevelCompleted += HandleLevelCompleted;
             }
             if (characterSwitcher != null)
@@ -76,13 +104,25 @@ namespace MatchstickAndInk
                 noxPortraitButton.onClick.AddListener(OnClickNoxPortrait);
             if (toggleMobileButton != null)
                 toggleMobileButton.onClick.AddListener(ToggleMobileControls);
+            if (nextLevelButton != null)
+                nextLevelButton.onClick.AddListener(OnClickNextLevel);
+            if (openGuideButton != null)
+                openGuideButton.onClick.AddListener(ToggleGuide);
+            if (closeGuideButton != null)
+                closeGuideButton.onClick.AddListener(CloseGuide);
         }
 
         private void OnDisable()
         {
+            if (_guideVisible)
+            {
+                SetGuideVisible(false);
+            }
+
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.OnHealthChanged -= UpdateHearts;
+                GameManager.Instance.OnAbilityEnergyChanged -= HandleAbilityEnergyChanged;
                 GameManager.Instance.OnLevelCompleted -= HandleLevelCompleted;
             }
             if (characterSwitcher != null)
@@ -96,32 +136,81 @@ namespace MatchstickAndInk
                 noxPortraitButton.onClick.RemoveListener(OnClickNoxPortrait);
             if (toggleMobileButton != null)
                 toggleMobileButton.onClick.RemoveListener(ToggleMobileControls);
+            if (nextLevelButton != null)
+                nextLevelButton.onClick.RemoveListener(OnClickNextLevel);
+            if (openGuideButton != null)
+                openGuideButton.onClick.RemoveListener(ToggleGuide);
+            if (closeGuideButton != null)
+                closeGuideButton.onClick.RemoveListener(CloseGuide);
+        }
+
+        private void OnDestroy()
+        {
+            if (_guideVisible)
+            {
+                SetGuideVisible(false);
+            }
         }
 
         private void Start()
         {
             if (GameManager.Instance != null)
             {
+                GameManager.Instance.OnHealthChanged -= UpdateHearts;
+                GameManager.Instance.OnAbilityEnergyChanged -= HandleAbilityEnergyChanged;
+                GameManager.Instance.OnLevelCompleted -= HandleLevelCompleted;
+
+                GameManager.Instance.OnHealthChanged += UpdateHearts;
+                GameManager.Instance.OnAbilityEnergyChanged += HandleAbilityEnergyChanged;
+                GameManager.Instance.OnLevelCompleted += HandleLevelCompleted;
+
                 UpdateHearts(GameManager.Instance.CurrentHalfHearts, GameManager.Instance.MaxHalfHearts);
+                _targetEnergy = GameManager.Instance.NormalizedAbilityEnergy;
+                _displayedEnergy = _targetEnergy;
+
+                if (levelTitleText != null)
+                {
+                    levelTitleText.text = $"BÖLÜM {GameManager.Instance.LevelNumber}/{GameManager.Instance.TotalLevels}  —  {GameManager.Instance.LevelDisplayName}";
+                }
             }
             if (characterSwitcher != null && characterSwitcher.ActiveCharacter != null)
             {
                 UpdatePortraits(characterSwitcher.ActiveCharacter);
             }
+
+            if (showGuideOnStartIfDirectLevel1 && !MainMenuController.HasSeenMainMenu && guidePanel != null)
+            {
+                SetGuideVisible(true);
+            }
         }
 
         private void Update()
         {
-            if (tetherController != null && tetherFillImage != null)
+            HandleGuideHotkeys();
+
+            if (GameManager.Instance != null && _lastDisplayedHalfHearts != GameManager.Instance.CurrentHalfHearts)
             {
-                float tension = tetherController.NormalizedTension;
-                tetherFillImage.fillAmount = Mathf.Clamp01(tension);
-                tetherFillImage.color = Color.Lerp(tetherRelaxedColor, tetherStrainedColor, Mathf.InverseLerp(0.65f, 1f, tension));
+                UpdateHearts(GameManager.Instance.CurrentHalfHearts, GameManager.Instance.MaxHalfHearts);
             }
+
+            if (tetherFillImage != null)
+            {
+                _displayedEnergy = Mathf.MoveTowards(_displayedEnergy, _targetEnergy, 2.2f * Time.deltaTime);
+                tetherFillImage.fillAmount = Mathf.Clamp01(_displayedEnergy);
+                tetherFillImage.color = _displayedEnergy >= 0.5f
+                    ? Color.Lerp(energyMidColor, energyFullColor, (_displayedEnergy - 0.5f) * 2f)
+                    : Color.Lerp(energyLowColor, energyMidColor, _displayedEnergy * 2f);
+            }
+        }
+
+        private void HandleAbilityEnergyChanged(float current, float max)
+        {
+            _targetEnergy = max > 0.01f ? Mathf.Clamp01(current / max) : 0f;
         }
 
         private void UpdateHearts(int currentHalfHearts, int maxHalfHearts)
         {
+            _lastDisplayedHalfHearts = currentHalfHearts;
             if (heartImages == null) return;
 
             for (int i = 0; i < heartImages.Length; i++)
@@ -162,20 +251,37 @@ namespace MatchstickAndInk
             if (statusHintText != null && (GameManager.Instance == null || !GameManager.Instance.IsLevelCompleted))
             {
                 statusHintText.text = lumaActive
-                    ? "Aktif: LUMA  |  [E] Bloom  |  [Space Hold] Suzul  |  [Tab] Nox"
-                    : "Aktif: NOX   |  [E] Ignite |  [Shift] Slide/Dash   |  [Tab] Luma";
+                    ? "Aktif: LUMA (Nox arkanda süzülüyor)  |  [E] Bloom  |  [Space] Zıpla/Süzül  |  [Tab] Nox"
+                    : "Aktif: NOX (Luma arkanda süzülüyor)  |  [E] Ignite |  [Shift] Slide/Dash   |  [Tab] Luma";
             }
         }
 
         private void HandleLevelCompleted()
         {
+            _targetEnergy = 1f;
             if (levelCompleteBanner != null)
             {
                 levelCompleteBanner.SetActive(true);
             }
+            if (nextLevelButtonLabel != null && GameManager.Instance != null)
+            {
+                nextLevelButtonLabel.text = GameManager.Instance.HasNextLevel
+                    ? "Sonraki Bölüm ->"
+                    : "Baştan Oyna";
+            }
             if (statusHintText != null)
             {
-                statusHintText.text = "Seviye Tamamlandi! Isik ve Murekkep uyum icinde.";
+                statusHintText.text = GameManager.Instance != null && GameManager.Instance.HasNextLevel
+                    ? "Bölüm Tamamlandı! Ok işaretinden geç veya Sonraki Bölüm'e tıkla."
+                    : "Tebrikler! Tüm Bölümler Tamamlandı!";
+            }
+        }
+
+        private void OnClickNextLevel()
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.LoadNextLevel();
             }
         }
 
@@ -197,6 +303,55 @@ namespace MatchstickAndInk
             if (mobileControlsRoot != null)
             {
                 mobileControlsRoot.SetActive(_mobileVisible);
+            }
+        }
+
+        public void ToggleGuide()
+        {
+            SetGuideVisible(!_guideVisible);
+        }
+
+        public void CloseGuide()
+        {
+            SetGuideVisible(false);
+        }
+
+        private void SetGuideVisible(bool visible)
+        {
+            _guideVisible = visible;
+            if (guidePanel != null)
+            {
+                guidePanel.SetActive(visible);
+            }
+            Time.timeScale = visible ? 0f : 1f;
+        }
+
+        private void HandleGuideHotkeys()
+        {
+            if (guidePanel == null) return;
+
+            bool hPressed = false;
+            bool closePressed = false;
+#if ENABLE_INPUT_SYSTEM
+            Keyboard kb = Keyboard.current;
+            if (kb != null)
+            {
+                if (kb.hKey.wasPressedThisFrame) hPressed = true;
+                if (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
+                    closePressed = true;
+            }
+#else
+            if (Input.GetKeyDown(KeyCode.H)) hPressed = true;
+            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+                closePressed = true;
+#endif
+            if (hPressed)
+            {
+                ToggleGuide();
+            }
+            else if (_guideVisible && closePressed)
+            {
+                CloseGuide();
             }
         }
     }

@@ -22,7 +22,19 @@ namespace MatchstickAndInk
 
         private void Start()
         {
+            IgnoreSpiritPairCollision();
             SelectCharacter(startingCharacter);
+        }
+
+        private void IgnoreSpiritPairCollision()
+        {
+            if (luma == null || nox == null) return;
+            Collider2D lumaCol = luma.GetComponent<Collider2D>();
+            Collider2D noxCol = nox.GetComponent<Collider2D>();
+            if (lumaCol != null && noxCol != null)
+            {
+                Physics2D.IgnoreCollision(lumaCol, noxCol, true);
+            }
         }
 
         private void Update()
@@ -55,9 +67,11 @@ namespace MatchstickAndInk
             if (nextActive == null) return;
 
             ActiveCharacter = nextActive;
+            nextActive.SetCompanionTarget(null);
             nextActive.SetControlActive(true);
             if (nextInactive != null)
             {
+                nextInactive.SetCompanionTarget(nextActive);
                 nextInactive.SetControlActive(false);
             }
 

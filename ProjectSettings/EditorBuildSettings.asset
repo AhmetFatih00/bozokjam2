@@ -6,11 +6,38 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/MainMenu.unity
+    guid: 5f63452cffc229c47acec0251fea17f3
+  - enabled: 1
     path: Assets/Scenes/Level1_Tutorial.unity
     guid: f64fca528fb56da43a44e83b5e20bdea
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 8c9cfa26abfee488c85f1582747f6a02
+    path: Assets/Scenes/Level2_WhisperingBrook.unity
+    guid: 909e0b455fdc02741bac3c142068b27a
+  - enabled: 1
+    path: Assets/Scenes/Level3_BrambleHollow.unity
+    guid: 3a6e5a9824f4fa948a237aa76569d09f
+  - enabled: 1
+    path: Assets/Scenes/Level4_TwinBridges.unity
+    guid: cb929c77a82d993488fcaa99184ae80e
+  - enabled: 1
+    path: Assets/Scenes/Level5_InkstoneSteps.unity
+    guid: 3ca7244fea657eb4fb72a4cf9aaf75d7
+  - enabled: 1
+    path: Assets/Scenes/Level6_MoonlitSanctuary.unity
+    guid: d71eeb7e6bbb65a48899e7c8e4004e54
+  - enabled: 1
+    path: Assets/Scenes/Level7_FloatingVines.unity
+    guid: f6f72e12e5a461243a422c097500bb11
+  - enabled: 1
+    path: Assets/Scenes/Level8_EmberCrossing.unity
+    guid: ee8e2b0da89fbf549a023c420f4f2ab9
+  - enabled: 1
+    path: Assets/Scenes/Level9_TwinTerraces.unity
+    guid: 8a925d186fa72bc418f7c712212ab29a
+  - enabled: 1
+    path: Assets/Scenes/Level10_MoonlitFinale.unity
+    guid: 83f76a6b8d3cd744b938499dfb12a730
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

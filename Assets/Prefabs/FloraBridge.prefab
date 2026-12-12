@@ -78,7 +78,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8090154934256117212}
   - component: {fileID: 5531061566821239168}
-  - component: {fileID: 8195479071527821413}
+  - component: {fileID: 8496105308539345177}
   - component: {fileID: 1744393065493831887}
   m_Layer: 0
   m_Name: FloraBridge
@@ -150,7 +150,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 3
+  m_SortingOrder: 2
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: 444b5f34afc47cd4f9c16a14b8955d92, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -163,8 +163,8 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!61 &8195479071527821413
-BoxCollider2D:
+--- !u!68 &8496105308539345177
+EdgeCollider2D:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -197,18 +197,20 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: -0.22}
-  m_SpriteTilingProperty:
-    border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.5, y: 0}
-    oldSize: {x: 1.40625, y: 1.5}
-    newSize: {x: 1.40625, y: 1.5}
-    adaptiveTilingThreshold: 0.5
-    drawMode: 0
-    adaptiveTiling: 0
-  m_AutoTiling: 0
-  m_Size: {x: 3.3, y: 0.38}
-  m_EdgeRadius: 0
+  m_Offset: {x: 0, y: 0}
+  m_EdgeRadius: 0.04
+  m_Points:
+  - {x: -1.95, y: 0.22}
+  - {x: -1.55, y: 0.32}
+  - {x: -0.9, y: 0.5}
+  - {x: 0, y: 0.58}
+  - {x: 0.9, y: 0.5}
+  - {x: 1.55, y: 0.32}
+  - {x: 1.95, y: 0.22}
+  m_AdjacentStartPoint: {x: 0, y: 0}
+  m_AdjacentEndPoint: {x: 0, y: 0}
+  m_UseAdjacentStartPoint: 0
+  m_UseAdjacentEndPoint: 0
 --- !u!114 &1744393065493831887
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -223,10 +225,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MatchstickAndInk.FloraBridge
   sproutSprite: {fileID: 21300000, guid: 444b5f34afc47cd4f9c16a14b8955d92, type: 3}
   bridgeSprite: {fileID: 21300000, guid: 7722e166433c7a34b8ea00f326338e2b, type: 3}
-  bridgeSolidCollider: {fileID: 8195479071527821413}
+  bridgeSolidCollider: {fileID: 8496105308539345177}
   interactTrigger: {fileID: 2051208733859647416}
   growDuration: 0.45
   sproutScale: {x: 0.85, y: 0.85, z: 0.85}
-  bridgeTargetScale: {x: 2.05, y: 1.15, z: 1}
+  bridgeTargetScale: {x: 1.82, y: 1.05, z: 1}
   bridgeOffset: {x: 0, y: 0.25, z: 0}
   bloomVfxPrefab: {fileID: 6141633894230126218, guid: 25e0d57d64078f249828dc635d22def5, type: 3}

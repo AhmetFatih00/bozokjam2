@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.U2D.Sprites;
@@ -8,6 +9,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem.UI;
@@ -26,9 +28,86 @@ namespace MatchstickAndInk.EditorTools
         private const string ArtRoot = "Assets/Art";
         private const string PrefabsRoot = "Assets/Prefabs";
         private const string MaterialsRoot = "Assets/Materials";
+        private const string MainMenuScenePath = "Assets/Scenes/MainMenu.unity";
         private const string Level1ScenePath = "Assets/Scenes/Level1_Tutorial.unity";
+        private const string TmpFontAssetPath = "Assets/Fonts/MatchstickUI_SDF.asset";
         private const string SceneVersionKey = "MatchstickInk_Level1Version";
-        private const int CurrentSceneVersion = 4;
+        private const int CurrentSceneVersion = 13;
+
+        private enum SegmentKind
+        {
+            Flat,
+            StaticBridgeGap,
+            FloraBridgeGap,
+            DoubleBridgeLake,
+            InkLakeCrossing,
+            SkyVineArchipelago,
+            ElevatedTerraceStep,
+            DescendingTerraceStep,
+            SplitRoute
+        }
+
+        private struct PropPlacement
+        {
+            public string Kind;
+            public float OffsetX;
+            public float OffsetY;
+        }
+
+        private class LevelSegmentSpec
+        {
+            public SegmentKind Kind;
+            public float FlatWidth = 8f;
+            public PropPlacement[] Props;
+        }
+
+        private class LevelSpec
+        {
+            public int Number;
+            public string SceneName;
+            public string DisplayName;
+            public string NextSceneName;
+            public float StartElevation;
+            public Color SkyColor;
+            public Color LightColor;
+            public float LightIntensity;
+            public Color MountainTint = Color.white;
+            public Color ForestTint = Color.white;
+            public Color MistTint = new Color(1f, 1f, 1f, 0.55f);
+            public LevelSegmentSpec[] Segments;
+        }
+
+        private struct PrefabBundle
+        {
+            public GameObject Luma;
+            public GameObject Nox;
+            public GameObject FloraBridge;
+            public GameObject WoodenBarrier;
+            public GameObject DarkBrambles;
+            public GameObject Lantern;
+            public GameObject DeepWater;
+            public GameObject Moonbeam;
+            public GameObject NextLevelPortal;
+            public Material TetherMat;
+
+            // 16 New Watercolor Obstacle Prefabs
+            public GameObject BirchLogBarrier;
+            public GameObject PaleWoodBarricade;
+            public GameObject WhiteRootWall;
+            public GameObject CharredStump;
+            public GameObject DarkSpikeRock;
+            public GameObject InkThornWall;
+            public GameObject IronWoodBarricade;
+            public GameObject ThornyFallenLog;
+            public GameObject IceCrystalSpikes;
+            public GameObject LimestoneCluster;
+            public GameObject BrokenMarblePillar;
+            public GameObject WhiteRockStairs;
+            public GameObject WhiteStoneCairn;
+            public GameObject DarkObelisk;
+            public GameObject RuinedStoneWall;
+            public GameObject DarkRootArch;
+        }
 
         // Terrain_GroundBlock is 512px tall with walkable grass line at y=42px from top -> pivotY = (512 - 42)/512
         private const float GroundTopPivotY = 470f / 512f;
@@ -55,6 +134,8 @@ namespace MatchstickAndInk.EditorTools
         [MenuItem("Tools/Kibrit ve Mürekkep/1. Configure Art Import Settings & Slice Sprites", priority = 1)]
         public static void ConfigureAllArtImports()
         {
+            EnsureNextLevelArrowSprite();
+
             string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { ArtRoot });
             int slicedCount = 0;
 
@@ -66,6 +147,7 @@ namespace MatchstickAndInk.EditorTools
 
                 string fileName = Path.GetFileNameWithoutExtension(path);
                 bool isBackground = path.Contains("/Environment/Backgrounds/");
+                bool isNewObstacle = path.Contains("/NewObstacles/");
                 bool isTileableStrip = fileName.Contains("Tether_Beam") || fileName.Contains("DeepWaterPool") ||
                                        fileName == "Terrain_GroundBlock" || fileName == "Terrain_WaterBed";
                 bool isCharacterSheet = path.Contains("/Characters/") && (fileName.EndsWith("_4f") || fileName.EndsWith("_5f"));
@@ -75,7 +157,7 @@ namespace MatchstickAndInk.EditorTools
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.alphaIsTransparency = true;
                 importer.mipmapEnabled = false;
-                importer.spritePixelsPerUnit = isBackground ? 100f : 128f;
+                importer.spritePixelsPerUnit = isBackground ? 100f : (isNewObstacle ? 480f : 128f);
                 importer.wrapMode = (isBackground || isTileableStrip) ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
 
                 if (isCharacterSheet)
@@ -107,7 +189,7 @@ namespace MatchstickAndInk.EditorTools
                         texSettings.spriteAlignment = (int)SpriteAlignment.Custom;
                         texSettings.spritePivot = new Vector2(0.5f, 0.80f);
                     }
-                    else if (IsBottomAnchoredProp(fileName))
+                    else if (isNewObstacle || IsBottomAnchoredProp(fileName))
                     {
                         texSettings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
                         texSettings.spritePivot = new Vector2(0.5f, 0f);
@@ -132,6 +214,7 @@ namespace MatchstickAndInk.EditorTools
             return fileName.StartsWith("Prop_Lanternpost_") ||
                    fileName.StartsWith("Prop_WoodenBarrier_") ||
                    fileName == "Prop_FloraSprout" ||
+                   fileName == "Prop_VineBridge" ||
                    fileName == "Hazard_DarkBrambles" ||
                    fileName == "Hazard_SoftMoonbeam";
         }
@@ -161,14 +244,21 @@ namespace MatchstickAndInk.EditorTools
             importer.SaveAndReimport();
         }
 
-        [MenuItem("Tools/Kibrit ve Mürekkep/2. Build Prefabs & Level 1 Tutorial Scene", priority = 2)]
+        [MenuItem("Tools/Kibrit ve Mürekkep/2. Build Prefabs & All 10 Levels", priority = 2)]
         public static void BuildPrefabsAndLevel1()
+        {
+            BuildPrefabsAndAllLevels();
+        }
+
+        public static void BuildPrefabsAndAllLevels()
         {
             ConfigureAllArtImports();
 
             EnsureFolder(PrefabsRoot);
+            EnsureFolder($"{PrefabsRoot}/Obstacles");
             EnsureFolder(MaterialsRoot);
             EnsureFolder("Assets/Scenes");
+            EnsureTmpUiFontAsset();
 
             Sprite[] lumaIdle = LoadOrderedSprites("Assets/Art/Characters/Luma/Luma_Idle_4f.png");
             Sprite[] lumaMove = LoadOrderedSprites("Assets/Art/Characters/Luma/Luma_FloatMove_5f.png");
@@ -185,47 +275,375 @@ namespace MatchstickAndInk.EditorTools
             GameObject vfxMagic = CreateVfxPrefab("VFX_MagicBurst", "Assets/Art/VFX/VFX_MagicBurst.png", Color.white, 0.45f, 0.4f, 1.45f);
             GameObject vfxGlowOrb = CreateVfxPrefab("VFX_WarmGlowOrb", "Assets/Art/VFX/VFX_WarmGlowOrb.png", Color.white, 0.6f, 0.45f, 1.4f);
 
-            GameObject lumaPrefab = CreateLumaPrefab(lumaIdle, lumaMove, lumaJump, lumaBloom, vfxBloom);
-            GameObject noxPrefab = CreateNoxPrefab(noxIdle, noxMove, noxJump, noxIgnite, vfxInk, vfxMagic);
-            GameObject floraBridgePrefab = CreateFloraBridgePrefab(vfxBloom);
-            GameObject woodenBarrierPrefab = CreateObstaclePrefab("WoodenBarrier", DestructibleObstacle.ObstacleKind.WoodenBarrier,
-                "Assets/Art/Props/Prop_WoodenBarrier_Intact.png", "Assets/Art/Props/Prop_WoodenBarrier_Burning.png", false, vfxInk, vfxMagic);
-            GameObject darkBramblesPrefab = CreateObstaclePrefab("DarkBrambles", DestructibleObstacle.ObstacleKind.DarkBrambles,
-                "Assets/Art/Props/Hazard_DarkBrambles.png", null, true, vfxInk, vfxMagic);
-            GameObject lanternPrefab = CreateLanternPrefab(vfxGlowOrb);
-            GameObject deepWaterPrefab = CreateHazardPrefab("DeepWaterPool", HazardZone.HazardType.DeepWater,
-                "Assets/Art/Props/Hazard_DeepWaterPool.png", false, true, new Vector2(3.8f, 1.45f), new Color(1f, 1f, 1f, 0.94f));
-            GameObject moonbeamPrefab = CreateHazardPrefab("SoftMoonbeam", HazardZone.HazardType.Moonbeam,
-                "Assets/Art/Props/Hazard_SoftMoonbeam.png", false, true, new Vector2(1.25f, 3.3f), new Color(1f, 1f, 1f, 0.90f));
+            PhysicsMaterial2D noFrictionMat = CreateNoFrictionPhysicsMaterial();
 
-            Material tetherMat = CreateTetherMaterial();
+            PrefabBundle bundle = new PrefabBundle
+            {
+                Luma = CreateLumaPrefab(lumaIdle, lumaMove, lumaJump, lumaBloom, vfxBloom, noFrictionMat),
+                Nox = CreateNoxPrefab(noxIdle, noxMove, noxJump, noxIgnite, vfxInk, vfxMagic, noFrictionMat),
+                FloraBridge = CreateFloraBridgePrefab(vfxBloom),
+                WoodenBarrier = CreateObstaclePrefab("WoodenBarrier", DestructibleObstacle.ObstacleKind.WoodenBarrier,
+                    "Assets/Art/Props/Prop_WoodenBarrier_Intact.png", "Assets/Art/Props/Prop_WoodenBarrier_Burning.png", false, vfxInk, vfxMagic),
+                DarkBrambles = CreateObstaclePrefab("DarkBrambles", DestructibleObstacle.ObstacleKind.DarkBrambles,
+                    "Assets/Art/Props/Hazard_DarkBrambles.png", null, true, vfxInk, vfxMagic),
+                Lantern = CreateLanternPrefab(vfxGlowOrb),
+                DeepWater = CreateHazardPrefab("DeepWaterPool", HazardZone.HazardType.DeepWater,
+                    "Assets/Art/Props/Hazard_DeepWaterPool.png", true, true, new Vector2(3.8f, 1.35f), new Color(1f, 1f, 1f, 0.94f), true),
+                Moonbeam = CreateMoonbeamPrefab(),
+                NextLevelPortal = CreateNextLevelPortalPrefab(),
+                TetherMat = CreateTetherMaterial(),
 
+                // Nox-destructible light wood / root / charred barriers (no contact damage to Luma)
+                BirchLogBarrier = CreateObstaclePrefab("BirchLogBarrier", DestructibleObstacle.ObstacleKind.WoodenBarrier,
+                    "Assets/Art/Props/NewObstacles/Light/02_acik_beyaz_hus_kutuk_engeli.png", null, false, vfxInk, vfxMagic,
+                    new Vector2(1.85f, 1.05f), $"{PrefabsRoot}/Obstacles"),
+                PaleWoodBarricade = CreateObstaclePrefab("PaleWoodBarricade", DestructibleObstacle.ObstacleKind.WoodenBarrier,
+                    "Assets/Art/Props/NewObstacles/Light/04_acik_solgun_ahsap_barikat.png", null, false, vfxInk, vfxMagic,
+                    new Vector2(1.80f, 1.15f), $"{PrefabsRoot}/Obstacles"),
+                WhiteRootWall = CreateObstaclePrefab("WhiteRootWall", DestructibleObstacle.ObstacleKind.WoodenBarrier,
+                    "Assets/Art/Props/NewObstacles/Light/06_acik_beyaz_kurumus_kok_duvari.png", null, false, vfxInk, vfxMagic,
+                    new Vector2(1.90f, 1.35f), $"{PrefabsRoot}/Obstacles"),
+                CharredStump = CreateObstaclePrefab("CharredStump", DestructibleObstacle.ObstacleKind.WoodenBarrier,
+                    "Assets/Art/Props/NewObstacles/Dark/03_koyu_komurlesmis_agac_kutugu.png", null, false, vfxInk, vfxMagic,
+                    new Vector2(1.60f, 1.40f), $"{PrefabsRoot}/Obstacles"),
+
+                // Nox-destructible dark thorny / spiked barriers (hurts Luma on touch)
+                DarkSpikeRock = CreateObstaclePrefab("DarkSpikeRock", DestructibleObstacle.ObstacleKind.DarkBrambles,
+                    "Assets/Art/Props/NewObstacles/Dark/01_koyu_sivri_kaya_bariyeri.png", null, true, vfxInk, vfxMagic,
+                    new Vector2(1.85f, 1.45f), $"{PrefabsRoot}/Obstacles"),
+                InkThornWall = CreateObstaclePrefab("InkThornWall", DestructibleObstacle.ObstacleKind.DarkBrambles,
+                    "Assets/Art/Props/NewObstacles/Dark/02_koyu_murekkep_diken_duvari.png", null, true, vfxInk, vfxMagic,
+                    new Vector2(1.85f, 1.65f), $"{PrefabsRoot}/Obstacles"),
+                IronWoodBarricade = CreateObstaclePrefab("IronWoodBarricade", DestructibleObstacle.ObstacleKind.DarkBrambles,
+                    "Assets/Art/Props/NewObstacles/Dark/04_koyu_demir_ve_ahsap_barikat.png", null, true, vfxInk, vfxMagic,
+                    new Vector2(1.95f, 1.35f), $"{PrefabsRoot}/Obstacles"),
+                ThornyFallenLog = CreateObstaclePrefab("ThornyFallenLog", DestructibleObstacle.ObstacleKind.DarkBrambles,
+                    "Assets/Art/Props/NewObstacles/Dark/07_koyu_dikenli_devrik_govde.png", null, true, vfxInk, vfxMagic,
+                    new Vector2(2.05f, 1.35f), $"{PrefabsRoot}/Obstacles"),
+
+                // Light/Ice Crystal Hazard (Luma-safe, hurts Nox like light crystals)
+                IceCrystalSpikes = CreateIceCrystalPrefab(),
+
+                // Solid climbable / steppable stone terrain props
+                LimestoneCluster = CreateSolidStoneObstaclePrefab("LimestoneCluster",
+                    "Assets/Art/Props/NewObstacles/Light/01_acik_kirectasi_kaya_kumesi.png", new Vector2(1.60f, 1.05f)),
+                BrokenMarblePillar = CreateSolidStoneObstaclePrefab("BrokenMarblePillar",
+                    "Assets/Art/Props/NewObstacles/Light/05_acik_mermer_kirik_sutun.png", new Vector2(1.30f, 1.35f)),
+                WhiteRockStairs = CreateSolidStoneObstaclePrefab("WhiteRockStairs",
+                    "Assets/Art/Props/NewObstacles/Light/07_acik_likenli_beyaz_kaya_basamagi.png", new Vector2(1.85f, 0.62f),
+                    null, true, new Vector2(0.95f, 1.22f), new Vector2(0.45f, 0.61f)),
+                WhiteStoneCairn = CreateSolidStoneObstaclePrefab("WhiteStoneCairn",
+                    "Assets/Art/Props/NewObstacles/Light/08_acik_beyaz_tas_yigini_engeli.png", new Vector2(1.45f, 1.55f),
+                    new Vector3(0.82f, 0.82f, 1f)),
+                DarkObelisk = CreateSolidStoneObstaclePrefab("DarkObelisk",
+                    "Assets/Art/Props/NewObstacles/Dark/05_koyu_catlak_tas_dikilitas.png", new Vector2(1.25f, 1.65f),
+                    new Vector3(0.85f, 0.85f, 1f)),
+                RuinedStoneWall = CreateSolidStoneObstaclePrefab("RuinedStoneWall",
+                    "Assets/Art/Props/NewObstacles/Dark/08_koyu_yikik_tas_duvar.png", new Vector2(1.90f, 0.65f),
+                    null, false, new Vector2(0.95f, 1.28f), new Vector2(0.48f, 0.64f)),
+
+                // Thorny root archway (blocks & hurts Luma; Nox can ignite or dash through)
+                DarkRootArch = CreateObstaclePrefab("DarkRootArch", DestructibleObstacle.ObstacleKind.DarkBrambles,
+                    "Assets/Art/Props/NewObstacles/Dark/06_koyu_kok_kemeri_engeli.png", null, true, vfxInk, vfxMagic,
+                    new Vector2(2.35f, 1.45f), $"{PrefabsRoot}/Obstacles")
+            };
+
+            LevelSpec[] levels = GetAllLevelSpecs();
+            List<EditorBuildSettingsScene> buildScenes = new List<EditorBuildSettingsScene>(levels.Length + 1);
+
+            BuildMainMenuScene(MainMenuScenePath);
+            buildScenes.Add(new EditorBuildSettingsScene(MainMenuScenePath, true));
+
+            for (int i = 0; i < levels.Length; i++)
+            {
+                string scenePath = $"Assets/Scenes/{levels[i].SceneName}.unity";
+                BuildLevelScene(levels[i], levels.Length, bundle, scenePath);
+                buildScenes.Add(new EditorBuildSettingsScene(scenePath, true));
+            }
+
+            // MainMenu at index 0, followed by Levels 1..10 at indices 1..10.
+            EditorBuildSettings.scenes = buildScenes.ToArray();
+            EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Debug.Log($"[Matchstick & Ink] Built MainMenu and all {levels.Length} levels successfully and registered them in Build Settings.");
+        }
+
+        private static LevelSpec[] GetAllLevelSpecs()
+        {
+            return new[]
+            {
+                new LevelSpec
+                {
+                    Number = 1,
+                    SceneName = "Level1_Tutorial",
+                    DisplayName = "Uyanış Çayırı",
+                    NextSceneName = "Level2_WhisperingBrook",
+                    SkyColor = new Color(0.84f, 0.89f, 0.95f, 1f),
+                    LightColor = new Color(0.94f, 0.97f, 1.0f, 1f),
+                    LightIntensity = 0.95f,
+                    MountainTint = Color.white,
+                    ForestTint = Color.white,
+                    MistTint = new Color(1f, 1f, 1f, 0.55f),
+                    Segments = new[]
+                    {
+                        SegFlat(16f, Prop("PaleWoodBarricade", 12.8f)),
+                        Seg(SegmentKind.StaticBridgeGap),
+                        SegFlat(16f, Prop("Lantern", 2.2f), Prop("LimestoneCluster", 6.8f), Prop("DarkBrambles", 12.2f)),
+                        Seg(SegmentKind.FloraBridgeGap),
+                        Seg(SegmentKind.ElevatedTerraceStep, Prop("BirchLogBarrier", 14.2f), Prop("SoftMoonbeam", 19.0f))
+                    }
+                },
+                new LevelSpec
+                {
+                    Number = 2,
+                    SceneName = "Level2_WhisperingBrook",
+                    DisplayName = "Fısıltılı İkiz Göl",
+                    NextSceneName = "Level3_BrambleHollow",
+                    SkyColor = new Color(0.79f, 0.91f, 0.94f, 1f),
+                    LightColor = new Color(0.90f, 0.98f, 0.99f, 1f),
+                    LightIntensity = 0.95f,
+                    MountainTint = new Color(0.90f, 0.98f, 0.98f, 1f),
+                    ForestTint = new Color(0.86f, 0.98f, 0.94f, 1f),
+                    MistTint = new Color(0.85f, 0.98f, 1f, 0.50f),
+                    Segments = new[]
+                    {
+                        SegFlat(16f, Prop("BirchLogBarrier", 12.0f)),
+                        Seg(SegmentKind.DoubleBridgeLake, Prop("Lantern", 14.8f)),
+                        Seg(SegmentKind.SplitRoute, Prop("ThornyFallenLog", 5.5f), Prop("WhiteRockStairs", 11.8f)),
+                        SegFlat(16f, Prop("WhiteRootWall", 5.5f), Prop("IceCrystalSpikes", 11.5f))
+                    }
+                },
+                new LevelSpec
+                {
+                    Number = 3,
+                    SceneName = "Level3_BrambleHollow",
+                    DisplayName = "Dikenli Kanyon",
+                    NextSceneName = "Level4_TwinBridges",
+                    StartElevation = 2.2f,
+                    SkyColor = new Color(0.78f, 0.82f, 0.91f, 1f),
+                    LightColor = new Color(0.90f, 0.92f, 1.0f, 1f),
+                    LightIntensity = 0.92f,
+                    MountainTint = new Color(0.92f, 0.88f, 0.98f, 1f),
+                    ForestTint = new Color(0.84f, 0.86f, 0.96f, 1f),
+                    MistTint = new Color(0.88f, 0.85f, 1f, 0.58f),
+                    Segments = new[]
+                    {
+                        SegFlat(24f, Prop("DarkRootArch", 10.0f), Prop("InkThornWall", 16.5f)),
+                        Seg(SegmentKind.DescendingTerraceStep, Prop("Lantern", 14.0f), Prop("CharredStump", 19.2f)),
+                        Seg(SegmentKind.InkLakeCrossing, Prop("BirchLogBarrier", 9.0f, 1.25f)),
+                        SegFlat(16f, Prop("DarkSpikeRock", 4.8f), Prop("SoftMoonbeam", 11.2f))
+                    }
+                },
+                new LevelSpec
+                {
+                    Number = 4,
+                    SceneName = "Level4_TwinBridges",
+                    DisplayName = "Gökyüzü Köprüleri",
+                    NextSceneName = "Level5_InkstoneSteps",
+                    SkyColor = new Color(0.92f, 0.88f, 0.84f, 1f),
+                    LightColor = new Color(1.0f, 0.95f, 0.90f, 1f),
+                    LightIntensity = 0.96f,
+                    MountainTint = new Color(1.0f, 0.93f, 0.88f, 1f),
+                    ForestTint = new Color(0.98f, 0.92f, 0.86f, 1f),
+                    MistTint = new Color(1.0f, 0.94f, 0.86f, 0.48f),
+                    Segments = new[]
+                    {
+                        SegFlat(16f, Prop("BrokenMarblePillar", 9.8f), Prop("PaleWoodBarricade", 13.6f)),
+                        Seg(SegmentKind.ElevatedTerraceStep, Prop("Lantern", 14.5f), Prop("WhiteStoneCairn", 18.8f)),
+                        Seg(SegmentKind.StaticBridgeGap),
+                        SegFlat(16f, Prop("IceCrystalSpikes", 4.5f), Prop("ThornyFallenLog", 10.8f)),
+                        Seg(SegmentKind.FloraBridgeGap),
+                        Seg(SegmentKind.DescendingTerraceStep, Prop("IronWoodBarricade", 16.5f))
+                    }
+                },
+                new LevelSpec
+                {
+                    Number = 5,
+                    SceneName = "Level5_InkstoneSteps",
+                    DisplayName = "Mürekkep Kuleleri",
+                    NextSceneName = "Level6_MoonlitSanctuary",
+                    SkyColor = new Color(0.72f, 0.78f, 0.90f, 1f),
+                    LightColor = new Color(0.87f, 0.91f, 1.0f, 1f),
+                    LightIntensity = 0.90f,
+                    MountainTint = new Color(0.84f, 0.88f, 0.98f, 1f),
+                    ForestTint = new Color(0.78f, 0.84f, 0.95f, 1f),
+                    MistTint = new Color(0.82f, 0.88f, 1f, 0.56f),
+                    Segments = new[]
+                    {
+                        SegFlat(16f, Prop("IronWoodBarricade", 11.8f)),
+                        Seg(SegmentKind.ElevatedTerraceStep, Prop("RuinedStoneWall", 14.2f), Prop("DarkSpikeRock", 18.8f)),
+                        Seg(SegmentKind.ElevatedTerraceStep, Prop("Lantern", 14.0f), Prop("DarkObelisk", 18.5f)),
+                        Seg(SegmentKind.SkyVineArchipelago),
+                        SegFlat(24f, Prop("SoftMoonbeam", 4.5f), Prop("InkThornWall", 11.0f), Prop("SoftMoonbeam", 17.5f))
+                    }
+                },
+                new LevelSpec
+                {
+                    Number = 6,
+                    SceneName = "Level6_MoonlitSanctuary",
+                    DisplayName = "Ay Işığı Tapınağı",
+                    NextSceneName = "Level7_FloatingVines",
+                    SkyColor = new Color(0.65f, 0.72f, 0.88f, 1f),
+                    LightColor = new Color(0.82f, 0.87f, 1.0f, 1f),
+                    LightIntensity = 0.87f,
+                    MountainTint = new Color(0.76f, 0.80f, 0.96f, 1f),
+                    ForestTint = new Color(0.70f, 0.76f, 0.92f, 1f),
+                    MistTint = new Color(0.78f, 0.84f, 1f, 0.60f),
+                    Segments = new[]
+                    {
+                        SegFlat(24f, Prop("DarkRootArch", 9.0f), Prop("SoftMoonbeam", 14.8f), Prop("IceCrystalSpikes", 20.4f)),
+                        Seg(SegmentKind.InkLakeCrossing, Prop("SoftMoonbeam", 9.0f, 1.25f)),
+                        SegFlat(16f, Prop("DualLantern", 4.5f), Prop("BrokenMarblePillar", 10.2f), Prop("WhiteRootWall", 14.2f)),
+                        Seg(SegmentKind.ElevatedTerraceStep, Prop("IronWoodBarricade", 14.2f), Prop("DarkSpikeRock", 19.0f)),
+                        SegFlat(16f, Prop("WhiteStoneCairn", 4.5f), Prop("GrandMoonbeam", 10.8f))
+                    }
+                },
+                new LevelSpec
+                {
+                    Number = 7,
+                    SceneName = "Level7_FloatingVines",
+                    DisplayName = "Yüzen Adalar Takımadası",
+                    NextSceneName = "Level8_EmberCrossing",
+                    SkyColor = new Color(0.76f, 0.89f, 0.86f, 1f),
+                    LightColor = new Color(0.91f, 0.98f, 0.94f, 1f),
+                    LightIntensity = 0.94f,
+                    MountainTint = new Color(0.86f, 0.98f, 0.92f, 1f),
+                    ForestTint = new Color(0.80f, 0.95f, 0.86f, 1f),
+                    MistTint = new Color(0.86f, 1.0f, 0.94f, 0.52f),
+                    Segments = new[]
+                    {
+                        SegFlat(16f, Prop("WhiteRootWall", 12.0f)),
+                        Seg(SegmentKind.SkyVineArchipelago),
+                        SegFlat(16f, Prop("Lantern", 2.5f), Prop("ThornyFallenLog", 7.2f), Prop("IceCrystalSpikes", 13.0f)),
+                        Seg(SegmentKind.FloraBridgeGap),
+                        Seg(SegmentKind.SplitRoute, Prop("RuinedStoneWall", 5.5f), Prop("InkThornWall", 11.5f)),
+                        Seg(SegmentKind.InkLakeCrossing, Prop("BirchLogBarrier", 9.0f, 1.25f)),
+                        SegFlat(16f, Prop("WhiteRockStairs", 5.0f), Prop("DarkSpikeRock", 11.2f))
+                    }
+                },
+                new LevelSpec
+                {
+                    Number = 8,
+                    SceneName = "Level8_EmberCrossing",
+                    DisplayName = "Köz Kalesi",
+                    NextSceneName = "Level9_TwinTerraces",
+                    SkyColor = new Color(0.89f, 0.81f, 0.82f, 1f),
+                    LightColor = new Color(0.99f, 0.91f, 0.88f, 1f),
+                    LightIntensity = 0.93f,
+                    MountainTint = new Color(0.98f, 0.88f, 0.88f, 1f),
+                    ForestTint = new Color(0.94f, 0.84f, 0.86f, 1f),
+                    MistTint = new Color(1.0f, 0.88f, 0.86f, 0.54f),
+                    Segments = new[]
+                    {
+                        SegFlat(24f, Prop("IronWoodBarricade", 10.5f), Prop("CharredStump", 15.5f), Prop("DarkSpikeRock", 20.5f)),
+                        Seg(SegmentKind.DoubleBridgeLake, Prop("StackedWoodenWall", 15.0f)),
+                        Seg(SegmentKind.ElevatedTerraceStep, Prop("Lantern", 13.5f), Prop("DarkRootArch", 18.2f)),
+                        SegFlat(24f, Prop("IceCrystalSpikes", 4.2f), Prop("InkThornWall", 10.8f), Prop("IronWoodBarricade", 17.4f)),
+                        Seg(SegmentKind.DescendingTerraceStep, Prop("DarkObelisk", 14.5f), Prop("GrandMoonbeam", 19.8f))
+                    }
+                },
+                new LevelSpec
+                {
+                    Number = 9,
+                    SceneName = "Level9_TwinTerraces",
+                    DisplayName = "Basamaklı Vadi",
+                    NextSceneName = "Level10_MoonlitFinale",
+                    SkyColor = new Color(0.70f, 0.76f, 0.89f, 1f),
+                    LightColor = new Color(0.86f, 0.90f, 1.0f, 1f),
+                    LightIntensity = 0.90f,
+                    MountainTint = new Color(0.84f, 0.86f, 0.98f, 1f),
+                    ForestTint = new Color(0.76f, 0.80f, 0.94f, 1f),
+                    MistTint = new Color(0.84f, 0.88f, 1f, 0.56f),
+                    Segments = new[]
+                    {
+                        SegFlat(16f, Prop("LimestoneCluster", 9.5f), Prop("DarkSpikeRock", 13.5f)),
+                        Seg(SegmentKind.ElevatedTerraceStep, Prop("WhiteStoneCairn", 14.2f), Prop("SoftMoonbeam", 19.0f)),
+                        Seg(SegmentKind.StaticBridgeGap),
+                        Seg(SegmentKind.DescendingTerraceStep, Prop("Lantern", 13.5f), Prop("InkThornWall", 19.0f)),
+                        Seg(SegmentKind.SkyVineArchipelago),
+                        Seg(SegmentKind.ElevatedTerraceStep, Prop("DarkObelisk", 14.2f), Prop("IronWoodBarricade", 18.8f)),
+                        SegFlat(24f, Prop("IceCrystalSpikes", 4.5f), Prop("ThornyFallenLog", 11.0f), Prop("GrandMoonbeam", 17.5f))
+                    }
+                },
+                new LevelSpec
+                {
+                    Number = 10,
+                    SceneName = "Level10_MoonlitFinale",
+                    DisplayName = "Işık ve Mürekkep Zirvesi",
+                    NextSceneName = "",
+                    SkyColor = new Color(0.74f, 0.82f, 0.96f, 1f),
+                    LightColor = new Color(0.92f, 0.95f, 1.0f, 1f),
+                    LightIntensity = 0.94f,
+                    MountainTint = new Color(0.88f, 0.92f, 1.0f, 1f),
+                    ForestTint = new Color(0.84f, 0.88f, 0.98f, 1f),
+                    MistTint = new Color(0.88f, 0.94f, 1f, 0.54f),
+                    Segments = new[]
+                    {
+                        SegFlat(24f, Prop("DarkRootArch", 9.0f), Prop("IronWoodBarricade", 14.2f), Prop("IceCrystalSpikes", 19.8f)),
+                        Seg(SegmentKind.DoubleBridgeLake, Prop("ThornyFallenLog", 15.0f)),
+                        SegFlat(16f, Prop("Lantern", 3.0f), Prop("LimestoneCluster", 7.5f), Prop("InkThornWall", 12.5f)),
+                        Seg(SegmentKind.InkLakeCrossing, Prop("IceCrystalSpikes", 9.0f, 1.25f)),
+                        Seg(SegmentKind.SplitRoute, Prop("RuinedStoneWall", 5.2f), Prop("DarkSpikeRock", 11.2f)),
+                        Seg(SegmentKind.ElevatedTerraceStep, Prop("Lantern", 14.0f), Prop("WhiteRootWall", 18.2f)),
+                        Seg(SegmentKind.FloraBridgeGap),
+                        Seg(SegmentKind.SkyVineArchipelago),
+                        SegFlat(16f, Prop("Lantern", 2.8f), Prop("BrokenMarblePillar", 7.5f), Prop("CharredStump", 12.2f)),
+                        Seg(SegmentKind.ElevatedTerraceStep, Prop("DarkObelisk", 14.5f), Prop("IronWoodBarricade", 18.8f)),
+                        SegFlat(24f, Prop("GrandMoonbeam", 4.0f), Prop("InkThornWall", 10.5f), Prop("SoftMoonbeam", 17.5f))
+                    }
+                }
+            };
+        }
+
+        private static LevelSegmentSpec SegFlat(float width, params PropPlacement[] props)
+        {
+            return new LevelSegmentSpec { Kind = SegmentKind.Flat, FlatWidth = width, Props = props };
+        }
+
+        private static LevelSegmentSpec Seg(SegmentKind kind, params PropPlacement[] props)
+        {
+            return new LevelSegmentSpec { Kind = kind, Props = props };
+        }
+
+        private static PropPlacement Prop(string kind, float offsetX, float offsetY = 0f)
+        {
+            return new PropPlacement { Kind = kind, OffsetX = offsetX, OffsetY = offsetY };
+        }
+
+        private static void BuildLevelScene(LevelSpec spec, int totalLevels, PrefabBundle bundle, string scenePath)
+        {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            float startY = spec.StartElevation;
 
             // --- CAMERA & GLOBAL LIGHT ---
             GameObject camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             Camera cam = camGo.AddComponent<Camera>();
             cam.orthographic = true;
-            cam.orthographicSize = 5.2f;
-            cam.backgroundColor = new Color(0.84f, 0.89f, 0.95f, 1f);
+            cam.orthographicSize = 5.0f;
+            cam.backgroundColor = spec.SkyColor;
+            camGo.AddComponent<UniversalAdditionalCameraData>();
             camGo.AddComponent<AudioListener>();
-            camGo.transform.position = new Vector3(2.8f, 2.2f, -10f);
+            camGo.transform.position = new Vector3(-3.0f, startY + 2.4f, -10f);
 
             CameraFollow2D camFollow = camGo.AddComponent<CameraFollow2D>();
             SetField(camFollow, "followOffset", new Vector3(0f, 1.55f, -10f));
+            SetField(camFollow, "smoothTime", 0.18f);
+            SetField(camFollow, "lookAheadX", 1.6f);
             SetField(camFollow, "useBounds", true);
-            SetField(camFollow, "minBounds", new Vector2(2.8f, 2.2f));
-            SetField(camFollow, "maxBounds", new Vector2(33.5f, 5.4f));
+            SetField(camFollow, "clampToViewportExtents", true);
 
             GameObject globalLightGo = new GameObject("Global Light 2D");
             Light2D globalLight = globalLightGo.AddComponent<Light2D>();
             globalLight.lightType = Light2D.LightType.Global;
-            globalLight.color = new Color(0.93f, 0.96f, 1.0f, 1f);
-            globalLight.intensity = 0.95f;
+            globalLight.color = spec.LightColor;
+            globalLight.intensity = spec.LightIntensity;
 
             // --- PARALLAX BACKGROUNDS ---
-            CreateParallaxHierarchy(camGo.transform);
+            CreateParallaxHierarchy(camGo.transform, spec.MountainTint, spec.ForestTint, spec.MistTint);
 
             // --- MANAGERS ---
             GameObject managersGo = new GameObject("--- MANAGERS ---");
@@ -236,22 +654,22 @@ namespace MatchstickAndInk.EditorTools
             GameObject tetherGo = new GameObject("ResonantTether");
             tetherGo.transform.SetParent(managersGo.transform);
             LineRenderer lr = tetherGo.AddComponent<LineRenderer>();
-            lr.startWidth = 0.34f;
-            lr.endWidth = 0.34f;
+            lr.startWidth = 0.24f;
+            lr.endWidth = 0.24f;
             lr.sortingOrder = 5;
-            lr.sharedMaterial = tetherMat;
+            lr.sharedMaterial = bundle.TetherMat;
             TetherController tether = tetherGo.AddComponent<TetherController>();
 
             GameObject spawnAnchor = new GameObject("InitialSpawnPoint");
-            spawnAnchor.transform.position = new Vector3(-2.4f, 0.8f, 0f);
+            spawnAnchor.transform.position = new Vector3(-3.5f, startY + 0.8f, 0f);
 
             // --- CHARACTERS ---
-            GameObject lumaGo = (GameObject)PrefabUtility.InstantiatePrefab(lumaPrefab);
-            lumaGo.transform.position = new Vector3(-1.8f, 0.85f, 0f);
+            GameObject lumaGo = (GameObject)PrefabUtility.InstantiatePrefab(bundle.Luma);
+            lumaGo.transform.position = new Vector3(-3.0f, startY + 0.85f, 0f);
             LumaController lumaCtrl = lumaGo.GetComponent<LumaController>();
 
-            GameObject noxGo = (GameObject)PrefabUtility.InstantiatePrefab(noxPrefab);
-            noxGo.transform.position = new Vector3(-3.5f, 0.15f, 0f);
+            GameObject noxGo = (GameObject)PrefabUtility.InstantiatePrefab(bundle.Nox);
+            noxGo.transform.position = new Vector3(-5.0f, startY + 1.55f, 0f);
             NoxController noxCtrl = noxGo.GetComponent<NoxController>();
 
             SetField(switcher, "luma", lumaCtrl);
@@ -260,124 +678,509 @@ namespace MatchstickAndInk.EditorTools
 
             SetField(gameManager, "characterSwitcher", switcher);
             SetField(gameManager, "initialSpawnPoint", spawnAnchor.transform);
+            SetField(gameManager, "levelNumber", spec.Number);
+            SetField(gameManager, "totalLevels", totalLevels);
+            SetField(gameManager, "levelDisplayName", spec.DisplayName);
+            SetField(gameManager, "nextSceneName", spec.NextSceneName);
 
             SetField(tether, "characterSwitcher", switcher);
             SetField(camFollow, "characterSwitcher", switcher);
 
-            // --- HAND-PAINTED 4-ZONE LEVEL 1 ---
-            GameObject envRoot = new GameObject("--- ENVIRONMENT (LEVEL 1) ---");
-            float groundBodyH = 470f / 128f;          // 3.671875 units below grass line
-            float groundHalfH = groundBodyH * 0.5f;   // 1.8359375
+            // --- ENVIRONMENT & INTERACTABLES ---
+            GameObject envRoot = new GameObject($"--- ENVIRONMENT (LEVEL {spec.Number}) ---");
+            GameObject interactRoot = new GameObject("--- INTERACTABLES & HAZARDS ---");
 
-            // Zone 1 — Awakening Glade (x = -6.0 .. +8.38, y = 0.0)
-            CreateSolidGroundBlock(envRoot.transform, "Ground_Z1_A", new Vector3(-2.0f, 0f, 0f),
+            float groundBodyH = 470f / 128f;
+            float groundHalfH = groundBodyH * 0.5f;
+
+            // Left safety cap beyond WorldWall_Left so wide screens never show void
+            CreateSolidGroundBlock(envRoot.transform, "Ground_StartCap", new Vector3(-12.0f, startY, 0f),
                 "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
-            CreateSolidGroundBlock(envRoot.transform, "Ground_Z1_B", new Vector3(2.0f, 0f, 0f),
-                "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
-            CreateSolidGroundBlock(envRoot.transform, "Cliff_Z1_Right", new Vector3(7.5f, 0f, 0f),
-                "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeRight.png", new Vector2(2.38f, groundBodyH), new Vector2(-0.31f, -groundHalfH));
-
-            // Decorative overhead floating vine island in Zone 1
-            CreateFloatingPlatform(envRoot.transform, "Zone1_OverlookVine", new Vector3(-1.4f, 3.1f, 0f),
-                "Assets/Art/Environment/Tilesets/Platform_FloatingVine.png", new Vector2(2.65f, 0.45f), new Vector2(0f, -0.22f));
-
-            // Zone 2 — Mirror Lake (x = 8.38 .. 15.12)
-            CreateSolidGroundBlock(envRoot.transform, "WaterBasin_Bed", new Vector3(11.75f, -2.25f, 0f),
-                "Assets/Art/Environment/Tilesets/Terrain_WaterBed.png", new Vector2(8.0f, 2.2f), new Vector2(0f, -0.1f), -2);
-            CreateFloatingPlatform(envRoot.transform, "Zone2_HighVine_Left", new Vector3(10.3f, 2.25f, 0f),
-                "Assets/Art/Environment/Tilesets/Platform_FloatingVine.png", new Vector2(2.65f, 0.45f), new Vector2(0f, -0.22f));
-            CreateFloatingPlatform(envRoot.transform, "Zone2_HighVine_Right", new Vector3(13.5f, 3.05f, 0f),
-                "Assets/Art/Environment/Tilesets/Platform_FloatingVine.png", new Vector2(2.65f, 0.45f), new Vector2(0f, -0.22f));
-
-            // Zone 3 — Lantern Overlook (x = 15.12 .. 25.5, y = 0.0)
-            CreateSolidGroundBlock(envRoot.transform, "Cliff_Z3_Left", new Vector3(16.0f, 0f, 0f),
-                "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeLeft.png", new Vector2(2.38f, groundBodyH), new Vector2(0.31f, -groundHalfH));
-            CreateSolidGroundBlock(envRoot.transform, "Ground_Z3_A", new Vector3(21.5f, 0f, 0f),
-                "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
-
-            // Zone 4 — Ink-Stone Ascent & Moonlit Sanctuary (steps up to y = 2.0)
-            CreateFloatingPlatform(envRoot.transform, "Zone4_InkStep_1", new Vector3(26.4f, 0.9f, 0f),
-                "Assets/Art/Environment/Tilesets/Platform_InkStone.png", new Vector2(2.75f, 0.45f), new Vector2(0f, -0.22f));
-            CreateFloatingPlatform(envRoot.transform, "Zone4_InkStep_2", new Vector3(28.5f, 1.65f, 0f),
-                "Assets/Art/Environment/Tilesets/Platform_InkStone.png", new Vector2(2.75f, 0.45f), new Vector2(0f, -0.22f));
-
-            CreateSolidGroundBlock(envRoot.transform, "Cliff_Z4_Left", new Vector3(31.2f, 2.0f, 0f),
-                "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeLeft.png", new Vector2(2.38f, groundBodyH), new Vector2(0.31f, -groundHalfH));
-            CreateSolidGroundBlock(envRoot.transform, "Ground_Z4_A", new Vector3(36.7f, 2.0f, 0f),
-                "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
-            CreateSolidGroundBlock(envRoot.transform, "Ground_Z4_B", new Vector3(40.7f, 2.0f, 0f),
-                "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
-
-            // Continuous deep bedrock skirt underneath the whole level so no sky/void ever shows below
-            for (float bx = -6f; bx <= 44f; bx += 8f)
+            if (startY > 0.1f)
             {
-                GameObject skirtGo = new GameObject($"BedrockSkirt_{bx:0}");
-                skirtGo.transform.SetParent(envRoot.transform, false);
-                skirtGo.transform.position = new Vector3(bx, -4.2f, 0f);
-                SpriteRenderer skirtSr = skirtGo.AddComponent<SpriteRenderer>();
-                skirtSr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Environment/Tilesets/Terrain_WaterBed.png");
-                skirtSr.color = new Color(0.65f, 0.70f, 0.82f, 1f);
-                skirtSr.sortingOrder = -3;
+                CreateSolidGroundBlock(envRoot.transform, "Ground_StartCapBase", new Vector3(-12.0f, startY - 3.6f, 0f),
+                    "Assets/Art/Environment/Tilesets/Terrain_WaterBed.png", new Vector2(8.0f, 2.2f), new Vector2(0f, -0.1f), -2);
+            }
+
+            // Starting Lantern
+            GameObject lanternStart = (GameObject)PrefabUtility.InstantiatePrefab(bundle.Lantern, interactRoot.transform);
+            lanternStart.name = "Lantern_Start";
+            lanternStart.transform.position = new Vector3(-5.8f, startY - 0.04f, 0f);
+
+            float curX = -8.0f;
+            float curY = startY;
+            float maxElevation = startY;
+            int segIdx = 0;
+
+            for (int s = 0; s < spec.Segments.Length; s++)
+            {
+                LevelSegmentSpec seg = spec.Segments[s];
+                segIdx++;
+                float segStartX = curX;
+                float segStartY = curY;
+
+                switch (seg.Kind)
+                {
+                    case SegmentKind.Flat:
+                    {
+                        int count = Mathf.Max(1, Mathf.RoundToInt(seg.FlatWidth / 8f));
+                        for (int k = 0; k < count; k++)
+                        {
+                            CreateSolidGroundBlock(envRoot.transform, $"Ground_S{segIdx}_{k}", new Vector3(curX + 4f, curY, 0f),
+                                "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
+                            curX += 8f;
+                        }
+                        break;
+                    }
+                    case SegmentKind.StaticBridgeGap:
+                    {
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffRight_S{segIdx}", new Vector3(curX + 1.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeRight.png", new Vector2(2.65f, groundBodyH), new Vector2(-0.175f, -groundHalfH), 2);
+                        CreateSolidGroundBlock(envRoot.transform, $"WaterBed_S{segIdx}", new Vector3(curX + 5.5f, curY - 2.6f, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_WaterBed.png", new Vector2(8.0f, 2.2f), new Vector2(0f, -0.1f), -1);
+
+                        GameObject water = (GameObject)PrefabUtility.InstantiatePrefab(bundle.DeepWater, interactRoot.transform);
+                        water.name = $"DeepWater_S{segIdx}";
+                        water.transform.position = new Vector3(curX + 5.5f, curY - 1.25f, 0f);
+                        water.transform.localScale = new Vector3(1.65f, 1.0f, 1f);
+                        water.GetComponent<SpriteRenderer>().sortingOrder = 1;
+
+                        CreateStaticVineBridge(envRoot.transform, $"Bridge_S{segIdx}", new Vector3(curX + 5.5f, curY - 0.35f, 0f), new Vector3(1.82f, 1.05f, 1f));
+
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffLeft_S{segIdx}", new Vector3(curX + 9.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeLeft.png", new Vector2(2.65f, groundBodyH), new Vector2(0.175f, -groundHalfH), 2);
+                        curX += 11.0f;
+                        break;
+                    }
+                    case SegmentKind.FloraBridgeGap:
+                    {
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffRight_S{segIdx}", new Vector3(curX + 1.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeRight.png", new Vector2(2.65f, groundBodyH), new Vector2(-0.175f, -groundHalfH), 2);
+                        CreateSolidGroundBlock(envRoot.transform, $"WaterBed_S{segIdx}", new Vector3(curX + 5.5f, curY - 2.6f, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_WaterBed.png", new Vector2(8.0f, 2.2f), new Vector2(0f, -0.1f), -1);
+
+                        GameObject water = (GameObject)PrefabUtility.InstantiatePrefab(bundle.DeepWater, interactRoot.transform);
+                        water.name = $"DeepWater_S{segIdx}";
+                        water.transform.position = new Vector3(curX + 5.5f, curY - 1.25f, 0f);
+                        water.transform.localScale = new Vector3(1.65f, 1.0f, 1f);
+                        water.GetComponent<SpriteRenderer>().sortingOrder = 1;
+
+                        GameObject flora = (GameObject)PrefabUtility.InstantiatePrefab(bundle.FloraBridge, interactRoot.transform);
+                        flora.name = $"FloraBridge_S{segIdx}";
+                        flora.transform.position = new Vector3(curX + 1.6f, curY - 0.04f, 0f);
+                        FloraBridge fb = flora.GetComponent<FloraBridge>();
+                        SetField(fb, "bridgeOffset", new Vector3(3.9f, -0.31f, 0f));
+                        SetField(fb, "bridgeTargetScale", new Vector3(1.82f, 1.05f, 1f));
+
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffLeft_S{segIdx}", new Vector3(curX + 9.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeLeft.png", new Vector2(2.65f, groundBodyH), new Vector2(0.175f, -groundHalfH), 2);
+                        curX += 11.0f;
+                        break;
+                    }
+                    case SegmentKind.DoubleBridgeLake:
+                    {
+                        // Stream A (Static walk-on bridge) -> Central Pier (8u GroundBlock + Cliffs) -> Stream B (FloraBridge)
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffRightA_S{segIdx}", new Vector3(curX + 1.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeRight.png", new Vector2(2.65f, groundBodyH), new Vector2(-0.175f, -groundHalfH), 2);
+                        CreateSolidGroundBlock(envRoot.transform, $"WaterBedA_S{segIdx}", new Vector3(curX + 5.5f, curY - 2.6f, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_WaterBed.png", new Vector2(8.0f, 2.2f), new Vector2(0f, -0.1f), -1);
+
+                        GameObject waterA = (GameObject)PrefabUtility.InstantiatePrefab(bundle.DeepWater, interactRoot.transform);
+                        waterA.name = $"DeepWaterA_S{segIdx}";
+                        waterA.transform.position = new Vector3(curX + 5.5f, curY - 1.25f, 0f);
+                        waterA.transform.localScale = new Vector3(1.65f, 1.0f, 1f);
+                        waterA.GetComponent<SpriteRenderer>().sortingOrder = 1;
+
+                        CreateStaticVineBridge(envRoot.transform, $"BridgeA_S{segIdx}", new Vector3(curX + 5.5f, curY - 0.35f, 0f), new Vector3(1.82f, 1.05f, 1f));
+
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffLeftA_S{segIdx}", new Vector3(curX + 9.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeLeft.png", new Vector2(2.65f, groundBodyH), new Vector2(0.175f, -groundHalfH), 2);
+                        CreateSolidGroundBlock(envRoot.transform, $"PierGround_S{segIdx}", new Vector3(curX + 15.0f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffRightB_S{segIdx}", new Vector3(curX + 20.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeRight.png", new Vector2(2.65f, groundBodyH), new Vector2(-0.175f, -groundHalfH), 2);
+
+                        CreateSolidGroundBlock(envRoot.transform, $"WaterBedB_S{segIdx}", new Vector3(curX + 24.5f, curY - 2.6f, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_WaterBed.png", new Vector2(8.0f, 2.2f), new Vector2(0f, -0.1f), -1);
+
+                        GameObject waterB = (GameObject)PrefabUtility.InstantiatePrefab(bundle.DeepWater, interactRoot.transform);
+                        waterB.name = $"DeepWaterB_S{segIdx}";
+                        waterB.transform.position = new Vector3(curX + 24.5f, curY - 1.25f, 0f);
+                        waterB.transform.localScale = new Vector3(1.65f, 1.0f, 1f);
+                        waterB.GetComponent<SpriteRenderer>().sortingOrder = 1;
+
+                        GameObject floraB = (GameObject)PrefabUtility.InstantiatePrefab(bundle.FloraBridge, interactRoot.transform);
+                        floraB.name = $"FloraBridgeB_S{segIdx}";
+                        floraB.transform.position = new Vector3(curX + 20.6f, curY - 0.04f, 0f);
+                        FloraBridge fbB = floraB.GetComponent<FloraBridge>();
+                        SetField(fbB, "bridgeOffset", new Vector3(3.9f, -0.31f, 0f));
+                        SetField(fbB, "bridgeTargetScale", new Vector3(1.82f, 1.05f, 1f));
+
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffLeftB_S{segIdx}", new Vector3(curX + 28.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeLeft.png", new Vector2(2.65f, groundBodyH), new Vector2(0.175f, -groundHalfH), 2);
+                        curX += 30.0f;
+                        break;
+                    }
+                    case SegmentKind.InkLakeCrossing:
+                    {
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffRight_S{segIdx}", new Vector3(curX + 1.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeRight.png", new Vector2(2.65f, groundBodyH), new Vector2(-0.175f, -groundHalfH), 2);
+                        CreateSolidGroundBlock(envRoot.transform, $"WaterBedA_S{segIdx}", new Vector3(curX + 5.5f, curY - 2.6f, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_WaterBed.png", new Vector2(8.0f, 2.2f), new Vector2(0f, -0.1f), -1);
+                        CreateSolidGroundBlock(envRoot.transform, $"WaterBedB_S{segIdx}", new Vector3(curX + 12.5f, curY - 2.6f, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_WaterBed.png", new Vector2(8.0f, 2.2f), new Vector2(0f, -0.1f), -1);
+
+                        GameObject water = (GameObject)PrefabUtility.InstantiatePrefab(bundle.DeepWater, interactRoot.transform);
+                        water.name = $"DeepWater_S{segIdx}";
+                        water.transform.position = new Vector3(curX + 9.0f, curY - 1.25f, 0f);
+                        water.transform.localScale = new Vector3(3.45f, 1.0f, 1f);
+                        water.GetComponent<SpriteRenderer>().sortingOrder = 1;
+
+                        CreateFloatingPlatform(envRoot.transform, $"InkSlabA_S{segIdx}", new Vector3(curX + 5.2f, curY + 0.65f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_InkStone.png", new Vector2(2.75f, 0.42f), new Vector2(0f, -0.22f));
+                        CreateFloatingPlatform(envRoot.transform, $"InkSlabB_S{segIdx}", new Vector3(curX + 9.0f, curY + 1.25f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_InkStone.png", new Vector2(2.75f, 0.42f), new Vector2(0f, -0.22f));
+                        CreateFloatingPlatform(envRoot.transform, $"InkSlabC_S{segIdx}", new Vector3(curX + 12.8f, curY + 0.65f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_InkStone.png", new Vector2(2.75f, 0.42f), new Vector2(0f, -0.22f));
+
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffLeft_S{segIdx}", new Vector3(curX + 16.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeLeft.png", new Vector2(2.65f, groundBodyH), new Vector2(0.175f, -groundHalfH), 2);
+                        curX += 18.0f;
+                        break;
+                    }
+                    case SegmentKind.SkyVineArchipelago:
+                    {
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffRight_S{segIdx}", new Vector3(curX + 1.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeRight.png", new Vector2(2.65f, groundBodyH), new Vector2(-0.175f, -groundHalfH), 2);
+                        CreateSolidGroundBlock(envRoot.transform, $"WaterBedA_S{segIdx}", new Vector3(curX + 6.5f, curY - 2.6f, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_WaterBed.png", new Vector2(8.0f, 2.2f), new Vector2(0f, -0.1f), -1);
+                        CreateSolidGroundBlock(envRoot.transform, $"WaterBedB_S{segIdx}", new Vector3(curX + 14.5f, curY - 2.6f, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_WaterBed.png", new Vector2(8.0f, 2.2f), new Vector2(0f, -0.1f), -1);
+
+                        GameObject water = (GameObject)PrefabUtility.InstantiatePrefab(bundle.DeepWater, interactRoot.transform);
+                        water.name = $"DeepWater_S{segIdx}";
+                        water.transform.position = new Vector3(curX + 10.5f, curY - 1.25f, 0f);
+                        water.transform.localScale = new Vector3(4.20f, 1.0f, 1f);
+                        water.GetComponent<SpriteRenderer>().sortingOrder = 1;
+
+                        CreateFloatingPlatform(envRoot.transform, $"VineIsleA_S{segIdx}", new Vector3(curX + 5.0f, curY + 0.80f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_FloatingVine.png", new Vector2(2.65f, 0.42f), new Vector2(0f, -0.22f));
+                        CreateFloatingPlatform(envRoot.transform, $"VineIsleB_S{segIdx}", new Vector3(curX + 8.6f, curY + 1.70f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_FloatingVine.png", new Vector2(2.65f, 0.42f), new Vector2(0f, -0.22f));
+                        CreateFloatingPlatform(envRoot.transform, $"VineIsleC_S{segIdx}", new Vector3(curX + 12.2f, curY + 2.30f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_FloatingVine.png", new Vector2(2.65f, 0.42f), new Vector2(0f, -0.22f));
+                        CreateFloatingPlatform(envRoot.transform, $"VineIsleD_S{segIdx}", new Vector3(curX + 15.8f, curY + 1.20f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_FloatingVine.png", new Vector2(2.65f, 0.42f), new Vector2(0f, -0.22f));
+
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffLeft_S{segIdx}", new Vector3(curX + 19.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeLeft.png", new Vector2(2.65f, groundBodyH), new Vector2(0.175f, -groundHalfH), 2);
+                        curX += 21.0f;
+                        break;
+                    }
+                    case SegmentKind.ElevatedTerraceStep:
+                    {
+                        CreateSolidGroundBlock(envRoot.transform, $"GroundLowA_S{segIdx}", new Vector3(curX + 4.0f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
+                        CreateSolidGroundBlock(envRoot.transform, $"GroundLowB_S{segIdx}", new Vector3(curX + 12.0f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
+
+                        CreateFloatingPlatform(envRoot.transform, $"InkStep1_S{segIdx}", new Vector3(curX + 5.2f, curY + 1.05f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_InkStone.png", new Vector2(2.75f, 0.42f), new Vector2(0f, -0.22f));
+                        CreateFloatingPlatform(envRoot.transform, $"InkStep2_S{segIdx}", new Vector3(curX + 8.8f, curY + 1.85f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_InkStone.png", new Vector2(2.75f, 0.42f), new Vector2(0f, -0.22f));
+
+                        curY += 2.2f;
+                        if (curY > maxElevation) maxElevation = curY;
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffHigh_S{segIdx}", new Vector3(curX + 11.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeLeft.png", new Vector2(2.65f, groundBodyH), new Vector2(0.175f, -groundHalfH), 2);
+                        CreateSolidGroundBlock(envRoot.transform, $"GroundHigh_S{segIdx}", new Vector3(curX + 17.0f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH), 2);
+                        curX += 21.0f;
+                        break;
+                    }
+                    case SegmentKind.DescendingTerraceStep:
+                    {
+                        float lowY = curY - 2.2f;
+                        CreateSolidGroundBlock(envRoot.transform, $"CliffHighDrop_S{segIdx}", new Vector3(curX + 1.5f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_CliffEdgeRight.png", new Vector2(2.65f, groundBodyH), new Vector2(-0.175f, -groundHalfH), 2);
+
+                        CreateSolidGroundBlock(envRoot.transform, $"GroundLowA_S{segIdx}", new Vector3(curX + 4.0f, lowY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
+                        CreateSolidGroundBlock(envRoot.transform, $"GroundLowB_S{segIdx}", new Vector3(curX + 12.0f, lowY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
+                        CreateSolidGroundBlock(envRoot.transform, $"GroundLowC_S{segIdx}", new Vector3(curX + 20.0f, lowY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
+
+                        CreateFloatingPlatform(envRoot.transform, $"InkDesc1_S{segIdx}", new Vector3(curX + 5.2f, curY - 0.75f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_InkStone.png", new Vector2(2.75f, 0.42f), new Vector2(0f, -0.22f));
+                        CreateFloatingPlatform(envRoot.transform, $"InkDesc2_S{segIdx}", new Vector3(curX + 8.8f, curY - 1.50f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_InkStone.png", new Vector2(2.75f, 0.42f), new Vector2(0f, -0.22f));
+
+                        curY = lowY;
+                        curX += 24.0f;
+                        break;
+                    }
+                    case SegmentKind.SplitRoute:
+                    {
+                        CreateSolidGroundBlock(envRoot.transform, $"GroundLowA_S{segIdx}", new Vector3(curX + 4.0f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
+                        CreateSolidGroundBlock(envRoot.transform, $"GroundLowB_S{segIdx}", new Vector3(curX + 12.0f, curY, 0f),
+                            "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH));
+
+                        CreateFloatingPlatform(envRoot.transform, $"SkyVineA_S{segIdx}", new Vector3(curX + 5.5f, curY + 2.75f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_FloatingVine.png", new Vector2(2.65f, 0.42f), new Vector2(0f, -0.22f));
+                        CreateFloatingPlatform(envRoot.transform, $"SkyVineB_S{segIdx}", new Vector3(curX + 10.5f, curY + 2.75f, 0f),
+                            "Assets/Art/Environment/Tilesets/Platform_FloatingVine.png", new Vector2(2.65f, 0.42f), new Vector2(0f, -0.22f));
+                        curX += 16.0f;
+                        break;
+                    }
+                }
+
+                // Place segment props using the segment's surface Y
+                if (seg.Props != null)
+                {
+                    for (int p = 0; p < seg.Props.Length; p++)
+                    {
+                        PropPlacement prop = seg.Props[p];
+                        float px = segStartX + prop.OffsetX;
+                        bool usesEndElevation = seg.Kind == SegmentKind.ElevatedTerraceStep || seg.Kind == SegmentKind.DescendingTerraceStep;
+                        float py = (usesEndElevation ? curY : segStartY) + prop.OffsetY;
+                        InstantiateLevelProp(prop.Kind, new Vector3(px, py - 0.04f, 0f), envRoot.transform, interactRoot.transform, bundle, $"S{segIdx}_{p}");
+                    }
+                }
+            }
+
+            // Dedicated Final Sanctuary Pad so GoalLantern and NextLevelPortal never collide with obstacles
+            CreateSolidGroundBlock(envRoot.transform, "Ground_FinalSanctuary", new Vector3(curX + 4.0f, curY, 0f),
+                "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH), 2);
+            curX += 8.0f;
+
+            // Goal Lantern & Next-Level Arrow Portal on final flat sanctuary pad
+            GameObject lanternGoal = (GameObject)PrefabUtility.InstantiatePrefab(bundle.Lantern, interactRoot.transform);
+            lanternGoal.name = "GoalLantern";
+            lanternGoal.transform.position = new Vector3(curX - 4.8f, curY - 0.04f, 0f);
+            SetField(lanternGoal.GetComponent<LanternCheckpoint>(), "isLevelGoal", true);
+
+            GameObject exitPortal = (GameObject)PrefabUtility.InstantiatePrefab(bundle.NextLevelPortal, interactRoot.transform);
+            exitPortal.name = "NextLevelPortal";
+            exitPortal.transform.position = new Vector3(curX - 1.6f, curY - 0.04f, 0f);
+
+            // Right safety ground caps so wide cameras never see an open edge
+            CreateSolidGroundBlock(envRoot.transform, "Ground_EndCapA", new Vector3(curX + 4.0f, curY, 0f),
+                "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH), 2);
+            CreateSolidGroundBlock(envRoot.transform, "Ground_EndCapB", new Vector3(curX + 12.0f, curY, 0f),
+                "Assets/Art/Environment/Tilesets/Terrain_GroundBlock.png", new Vector2(8.0f, groundBodyH), new Vector2(0f, -groundHalfH), 2);
+
+            // Continuous three-row deep bedrock skirt underneath the whole level
+            float[] skirtRows = { -2.2f, -4.2f, -6.5f };
+            Sprite waterBedSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Environment/Tilesets/Terrain_WaterBed.png");
+            for (int row = 0; row < skirtRows.Length; row++)
+            {
+                for (float bx = -16f; bx <= curX + 16f; bx += 8f)
+                {
+                    GameObject skirtGo = new GameObject($"BedrockSkirt_R{row}_{bx:0}");
+                    skirtGo.transform.SetParent(envRoot.transform, false);
+                    skirtGo.transform.position = new Vector3(bx, skirtRows[row], 0f);
+                    SpriteRenderer skirtSr = skirtGo.AddComponent<SpriteRenderer>();
+                    skirtSr.sprite = waterBedSprite;
+                    skirtSr.color = new Color(0.62f, 0.68f, 0.80f, 1f);
+                    skirtSr.sortingOrder = -3;
+                }
             }
 
             // World Safety Boundaries & Fall Catch Trigger
-            CreateInvisibleBox(envRoot.transform, "WorldWall_Left", new Vector3(-6.2f, 4f, 0f), new Vector2(0.8f, 18f));
-            CreateInvisibleBox(envRoot.transform, "WorldWall_Right", new Vector3(42.0f, 4f, 0f), new Vector2(0.8f, 18f));
+            CreateInvisibleBox(envRoot.transform, "WorldWall_Left", new Vector3(-11.5f, 6f, 0f), new Vector2(0.8f, 30f));
+            CreateInvisibleBox(envRoot.transform, "WorldWall_Right", new Vector3(curX + 0.8f, 6f, 0f), new Vector2(0.8f, 30f));
+
+            float levelCenterX = (-16f + (curX + 16f)) * 0.5f;
+            float levelSpan = (curX + 16f) - (-16f);
             GameObject fallCatch = new GameObject("FallRespawnBoundary");
             fallCatch.transform.SetParent(envRoot.transform, false);
-            fallCatch.transform.position = new Vector3(18f, -5.5f, 0f);
+            fallCatch.transform.position = new Vector3(levelCenterX, -6.5f, 0f);
             BoxCollider2D fallCol = fallCatch.AddComponent<BoxCollider2D>();
             fallCol.isTrigger = true;
-            fallCol.size = new Vector2(72f, 2f);
+            fallCol.size = new Vector2(levelSpan + 8f, 2f);
             fallCatch.AddComponent<FallRespawnBoundary>();
 
-            // --- INTERACTABLES & HAZARDS ---
-            GameObject interactRoot = new GameObject("--- INTERACTABLES & HAZARDS ---");
-
-            // Zone 1: Wooden Barrier (Nox Ignite / Dash)
-            GameObject barrier = (GameObject)PrefabUtility.InstantiatePrefab(woodenBarrierPrefab, interactRoot.transform);
-            barrier.transform.position = new Vector3(4.6f, -0.02f, 0f);
-
-            // Zone 2: Mirror Lake Water + Flora Bridge
-            GameObject water = (GameObject)PrefabUtility.InstantiatePrefab(deepWaterPrefab, interactRoot.transform);
-            water.transform.position = new Vector3(11.75f, -1.15f, 0f);
-            water.transform.localScale = new Vector3(1.85f, 1.0f, 1f);
-
-            GameObject flora1 = (GameObject)PrefabUtility.InstantiatePrefab(floraBridgePrefab, interactRoot.transform);
-            flora1.transform.position = new Vector3(7.85f, -0.02f, 0f);
-            FloraBridge fb = flora1.GetComponent<FloraBridge>();
-            SetField(fb, "bridgeOffset", new Vector3(3.9f, 0.25f, 0f));
-            SetField(fb, "bridgeTargetScale", new Vector3(2.05f, 1.15f, 1f));
-
-            // Zone 3: Checkpoint Lantern + Dark Brambles
-            GameObject lanternMid = (GameObject)PrefabUtility.InstantiatePrefab(lanternPrefab, interactRoot.transform);
-            lanternMid.transform.position = new Vector3(19.0f, -0.02f, 0f);
-
-            GameObject brambles = (GameObject)PrefabUtility.InstantiatePrefab(darkBramblesPrefab, interactRoot.transform);
-            brambles.transform.position = new Vector3(23.5f, -0.02f, 0f);
-
-            // Zone 4: Soft Moonbeam (Nox waits safely, Luma glides through) -> Goal Lantern
-            GameObject moonbeam = (GameObject)PrefabUtility.InstantiatePrefab(moonbeamPrefab, interactRoot.transform);
-            moonbeam.transform.position = new Vector3(33.6f, 1.98f, 0f);
-
-            GameObject lanternGoal = (GameObject)PrefabUtility.InstantiatePrefab(lanternPrefab, interactRoot.transform);
-            lanternGoal.name = "GoalLantern";
-            lanternGoal.transform.position = new Vector3(38.0f, 1.98f, 0f);
-            SetField(lanternGoal.GetComponent<LanternCheckpoint>(), "isLevelGoal", true);
+            SetField(camFollow, "minBounds", new Vector2(-12.0f, -3.2f));
+            SetField(camFollow, "maxBounds", new Vector2(curX + 8.0f, maxElevation + 9.2f));
 
             // --- HUD & EVENT SYSTEM ---
-            CreateHudCanvas(switcher, tether);
+            CreateHudCanvas(switcher, tether, spec, totalLevels);
             CreateEventSystem();
 
-            EditorSceneManager.SaveScene(scene, Level1ScenePath);
-            AddSceneToBuildSettings(Level1ScenePath);
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-
-            Debug.Log("[Matchstick & Ink] Hand-painted Level 1 Tutorial scene built successfully at " + Level1ScenePath);
+            EditorSceneManager.SaveScene(scene, scenePath);
         }
 
-        private static GameObject CreateLumaPrefab(Sprite[] idle, Sprite[] move, Sprite[] jump, Sprite[] bloom, GameObject vfxBloom)
+        private static void InstantiateLevelProp(string kind, Vector3 pos, Transform envParent, Transform interactParent, PrefabBundle bundle, string tag)
+        {
+            switch (kind)
+            {
+                case "WoodenBarrier":
+                {
+                    GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(bundle.WoodenBarrier, interactParent);
+                    go.name = $"WoodenBarrier_{tag}";
+                    go.transform.position = pos;
+                    break;
+                }
+                case "StackedWoodenWall":
+                {
+                    GameObject low = (GameObject)PrefabUtility.InstantiatePrefab(bundle.WoodenBarrier, interactParent);
+                    low.name = $"StackedWoodLow_{tag}";
+                    low.transform.position = pos;
+
+                    GameObject high = (GameObject)PrefabUtility.InstantiatePrefab(bundle.WoodenBarrier, interactParent);
+                    high.name = $"StackedWoodHigh_{tag}";
+                    high.transform.position = pos + new Vector3(0.05f, 1.15f, 0f);
+                    high.transform.localScale = new Vector3(0.92f, 0.92f, 1f);
+                    break;
+                }
+                case "DoubleWoodenGate":
+                {
+                    GameObject first = (GameObject)PrefabUtility.InstantiatePrefab(bundle.WoodenBarrier, interactParent);
+                    first.name = $"WoodGateA_{tag}";
+                    first.transform.position = pos;
+
+                    GameObject second = (GameObject)PrefabUtility.InstantiatePrefab(bundle.WoodenBarrier, interactParent);
+                    second.name = $"WoodGateB_{tag}";
+                    second.transform.position = pos + new Vector3(2.4f, 0f, 0f);
+                    break;
+                }
+                case "DarkBrambles":
+                {
+                    GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(bundle.DarkBrambles, interactParent);
+                    go.name = $"DarkBrambles_{tag}";
+                    go.transform.position = pos;
+                    break;
+                }
+                case "BrambleThicket":
+                {
+                    GameObject left = (GameObject)PrefabUtility.InstantiatePrefab(bundle.DarkBrambles, interactParent);
+                    left.name = $"BrambleThicketA_{tag}";
+                    left.transform.position = pos + new Vector3(-0.65f, 0f, 0f);
+
+                    GameObject right = (GameObject)PrefabUtility.InstantiatePrefab(bundle.DarkBrambles, interactParent);
+                    right.name = $"BrambleThicketB_{tag}";
+                    right.transform.position = pos + new Vector3(0.65f, 0f, 0f);
+                    right.transform.localScale = new Vector3(1.15f, 1.15f, 1f);
+                    break;
+                }
+                case "SoftMoonbeam":
+                {
+                    GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(bundle.Moonbeam, interactParent);
+                    go.name = $"SoftMoonbeam_{tag}";
+                    go.transform.position = pos;
+                    break;
+                }
+                case "TwinMoonbeam":
+                {
+                    GameObject left = (GameObject)PrefabUtility.InstantiatePrefab(bundle.Moonbeam, interactParent);
+                    left.name = $"TwinMoonbeamA_{tag}";
+                    left.transform.position = pos;
+
+                    GameObject right = (GameObject)PrefabUtility.InstantiatePrefab(bundle.Moonbeam, interactParent);
+                    right.name = $"TwinMoonbeamB_{tag}";
+                    right.transform.position = pos + new Vector3(5.2f, 0f, 0f);
+                    break;
+                }
+                case "GrandMoonbeam":
+                {
+                    GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(bundle.Moonbeam, interactParent);
+                    go.name = $"GrandMoonbeam_{tag}";
+                    go.transform.position = pos;
+                    go.transform.localScale = new Vector3(1.35f, 1.35f, 1f);
+                    break;
+                }
+                case "Lantern":
+                {
+                    GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(bundle.Lantern, interactParent);
+                    go.name = $"LanternCheckpoint_{tag}";
+                    go.transform.position = pos;
+                    break;
+                }
+                case "DualLantern":
+                {
+                    GameObject left = (GameObject)PrefabUtility.InstantiatePrefab(bundle.Lantern, interactParent);
+                    left.name = $"DualLanternA_{tag}";
+                    left.transform.position = pos + new Vector3(-1.6f, 0f, 0f);
+
+                    GameObject right = (GameObject)PrefabUtility.InstantiatePrefab(bundle.Lantern, interactParent);
+                    right.name = $"DualLanternB_{tag}";
+                    right.transform.position = pos + new Vector3(1.6f, 0f, 0f);
+                    break;
+                }
+                case "HighVine":
+                {
+                    CreateFloatingPlatform(envParent, $"HighVine_{tag}", pos,
+                        "Assets/Art/Environment/Tilesets/Platform_FloatingVine.png", new Vector2(2.65f, 0.42f), new Vector2(0f, -0.22f));
+                    break;
+                }
+                case "HighInkStone":
+                {
+                    CreateFloatingPlatform(envParent, $"HighInkStone_{tag}", pos,
+                        "Assets/Art/Environment/Tilesets/Platform_InkStone.png", new Vector2(2.75f, 0.42f), new Vector2(0f, -0.22f));
+                    break;
+                }
+                case "BirchLogBarrier":
+                    InstantiateSimpleProp(bundle.BirchLogBarrier, $"BirchLogBarrier_{tag}", pos, interactParent);
+                    break;
+                case "PaleWoodBarricade":
+                    InstantiateSimpleProp(bundle.PaleWoodBarricade, $"PaleWoodBarricade_{tag}", pos, interactParent);
+                    break;
+                case "WhiteRootWall":
+                    InstantiateSimpleProp(bundle.WhiteRootWall, $"WhiteRootWall_{tag}", pos, interactParent);
+                    break;
+                case "CharredStump":
+                    InstantiateSimpleProp(bundle.CharredStump, $"CharredStump_{tag}", pos, interactParent);
+                    break;
+                case "DarkSpikeRock":
+                    InstantiateSimpleProp(bundle.DarkSpikeRock, $"DarkSpikeRock_{tag}", pos, interactParent);
+                    break;
+                case "InkThornWall":
+                    InstantiateSimpleProp(bundle.InkThornWall, $"InkThornWall_{tag}", pos, interactParent);
+                    break;
+                case "IronWoodBarricade":
+                    InstantiateSimpleProp(bundle.IronWoodBarricade, $"IronWoodBarricade_{tag}", pos, interactParent);
+                    break;
+                case "ThornyFallenLog":
+                    InstantiateSimpleProp(bundle.ThornyFallenLog, $"ThornyFallenLog_{tag}", pos, interactParent);
+                    break;
+                case "IceCrystalSpikes":
+                    InstantiateSimpleProp(bundle.IceCrystalSpikes, $"IceCrystalSpikes_{tag}", pos, interactParent);
+                    break;
+                case "LimestoneCluster":
+                    InstantiateSimpleProp(bundle.LimestoneCluster, $"LimestoneCluster_{tag}", pos, envParent);
+                    break;
+                case "BrokenMarblePillar":
+                    InstantiateSimpleProp(bundle.BrokenMarblePillar, $"BrokenMarblePillar_{tag}", pos, envParent);
+                    break;
+                case "WhiteRockStairs":
+                    InstantiateSimpleProp(bundle.WhiteRockStairs, $"WhiteRockStairs_{tag}", pos, envParent);
+                    break;
+                case "WhiteStoneCairn":
+                    InstantiateSimpleProp(bundle.WhiteStoneCairn, $"WhiteStoneCairn_{tag}", pos, envParent);
+                    break;
+                case "DarkObelisk":
+                    InstantiateSimpleProp(bundle.DarkObelisk, $"DarkObelisk_{tag}", pos, envParent);
+                    break;
+                case "RuinedStoneWall":
+                    InstantiateSimpleProp(bundle.RuinedStoneWall, $"RuinedStoneWall_{tag}", pos, envParent);
+                    break;
+                case "DarkRootArch":
+                    InstantiateSimpleProp(bundle.DarkRootArch, $"DarkRootArch_{tag}", pos, interactParent);
+                    break;
+            }
+        }
+
+        private static void InstantiateSimpleProp(GameObject prefab, string instanceName, Vector3 pos, Transform parent)
+        {
+            if (prefab == null) return;
+            GameObject go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+            go.name = instanceName;
+            go.transform.position = pos;
+        }
+
+        private static GameObject CreateLumaPrefab(Sprite[] idle, Sprite[] move, Sprite[] jump, Sprite[] bloom, GameObject vfxBloom, PhysicsMaterial2D noFrictionMat)
         {
             GameObject go = new GameObject("Luma");
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
@@ -392,6 +1195,7 @@ namespace MatchstickAndInk.EditorTools
             CapsuleCollider2D col = go.AddComponent<CapsuleCollider2D>();
             col.size = new Vector2(0.75f, 1.15f);
             col.offset = new Vector2(0f, -0.02f);
+            col.sharedMaterial = noFrictionMat;
 
             SpriteSheetAnimator anim = go.AddComponent<SpriteSheetAnimator>();
             anim.SetFrames(idle, move, jump, bloom);
@@ -413,7 +1217,7 @@ namespace MatchstickAndInk.EditorTools
             return prefab;
         }
 
-        private static GameObject CreateNoxPrefab(Sprite[] idle, Sprite[] move, Sprite[] jump, Sprite[] ignite, GameObject vfxInk, GameObject vfxMagic)
+        private static GameObject CreateNoxPrefab(Sprite[] idle, Sprite[] move, Sprite[] jump, Sprite[] ignite, GameObject vfxInk, GameObject vfxMagic, PhysicsMaterial2D noFrictionMat)
         {
             GameObject go = new GameObject("Nox");
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
@@ -426,8 +1230,10 @@ namespace MatchstickAndInk.EditorTools
             rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
             BoxCollider2D col = go.AddComponent<BoxCollider2D>();
-            col.size = new Vector2(0.88f, 0.85f);
-            col.offset = new Vector2(0f, 0.42f);
+            col.size = new Vector2(0.72f, 0.69f);
+            col.offset = new Vector2(0f, 0.425f);
+            col.edgeRadius = 0.08f;
+            col.sharedMaterial = noFrictionMat;
 
             SpriteSheetAnimator anim = go.AddComponent<SpriteSheetAnimator>();
             anim.SetFrames(idle, move, jump, ignite);
@@ -447,15 +1253,13 @@ namespace MatchstickAndInk.EditorTools
         {
             GameObject go = new GameObject("FloraBridge");
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-            sr.sortingOrder = 3;
+            sr.sortingOrder = 2;
 
             Sprite sprout = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Props/Prop_FloraSprout.png");
             Sprite bridge = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Props/Prop_VineBridge.png");
             sr.sprite = sprout;
 
-            BoxCollider2D solidCol = go.AddComponent<BoxCollider2D>();
-            solidCol.size = new Vector2(3.3f, 0.38f);
-            solidCol.offset = new Vector2(0f, -0.22f);
+            EdgeCollider2D solidCol = ApplyArchedBridgeCollider(go);
             solidCol.enabled = false;
 
             GameObject trigGo = new GameObject("BloomTrigger");
@@ -471,7 +1275,7 @@ namespace MatchstickAndInk.EditorTools
             SetField(fb, "bridgeSolidCollider", solidCol);
             SetField(fb, "interactTrigger", trigCol);
             SetField(fb, "sproutScale", Vector3.one * 0.85f);
-            SetField(fb, "bridgeTargetScale", new Vector3(2.05f, 1.15f, 1f));
+            SetField(fb, "bridgeTargetScale", new Vector3(1.82f, 1.05f, 1f));
             SetField(fb, "bloomVfxPrefab", vfxBloom);
 
             string path = $"{PrefabsRoot}/FloraBridge.prefab";
@@ -480,8 +1284,41 @@ namespace MatchstickAndInk.EditorTools
             return prefab;
         }
 
+        private static EdgeCollider2D ApplyArchedBridgeCollider(GameObject go)
+        {
+            EdgeCollider2D col = go.AddComponent<EdgeCollider2D>();
+            col.edgeRadius = 0.04f;
+            col.points = new[]
+            {
+                new Vector2(-1.95f, 0.22f),
+                new Vector2(-1.55f, 0.32f),
+                new Vector2(-0.90f, 0.50f),
+                new Vector2(0.00f, 0.58f),
+                new Vector2(0.90f, 0.50f),
+                new Vector2(1.55f, 0.32f),
+                new Vector2(1.95f, 0.22f)
+            };
+            return col;
+        }
+
+        private static PhysicsMaterial2D CreateNoFrictionPhysicsMaterial()
+        {
+            string path = $"{MaterialsRoot}/CharacterNoFriction.physicsMaterial2D";
+            PhysicsMaterial2D mat = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(path);
+            if (mat == null)
+            {
+                mat = new PhysicsMaterial2D("CharacterNoFriction");
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.friction = 0f;
+            mat.bounciness = 0f;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         private static GameObject CreateObstaclePrefab(string name, DestructibleObstacle.ObstacleKind kind,
-            string intactPath, string burningPath, bool hurtsLuma, GameObject vfxInk, GameObject vfxMagic)
+            string intactPath, string burningPath, bool hurtsLuma, GameObject vfxInk, GameObject vfxMagic,
+            Vector2? customColliderSize = null, string folder = null)
         {
             GameObject go = new GameObject(name);
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
@@ -494,13 +1331,21 @@ namespace MatchstickAndInk.EditorTools
             BoxCollider2D col = go.AddComponent<BoxCollider2D>();
             if (kind == DestructibleObstacle.ObstacleKind.WoodenBarrier)
             {
-                col.size = new Vector2(1.4f, 1.25f);
-                col.offset = new Vector2(0f, 0.625f);
+                Vector2 sz = customColliderSize ?? new Vector2(1.4f, 1.25f);
+                col.size = sz;
+                col.offset = new Vector2(0f, sz.y * 0.5f);
             }
             else
             {
-                col.size = new Vector2(1.9f, 1.25f);
-                col.offset = new Vector2(0f, 0.625f);
+                Vector2 sz = customColliderSize ?? new Vector2(1.95f, 1.50f);
+                col.size = sz;
+                col.offset = new Vector2(0f, sz.y * 0.5f);
+
+                BoxCollider2D thornTrigger = go.AddComponent<BoxCollider2D>();
+                thornTrigger.isTrigger = true;
+                Vector2 trigSz = new Vector2(sz.x + 0.25f, sz.y + 0.20f);
+                thornTrigger.size = trigSz;
+                thornTrigger.offset = new Vector2(0f, trigSz.y * 0.5f);
             }
 
             DestructibleObstacle obs = go.AddComponent<DestructibleObstacle>();
@@ -512,7 +1357,71 @@ namespace MatchstickAndInk.EditorTools
             SetField(obs, "inkSplashVfxPrefab", vfxInk);
             SetField(obs, "magicBurstVfxPrefab", vfxMagic);
 
-            string path = $"{PrefabsRoot}/{name}.prefab";
+            string targetFolder = string.IsNullOrEmpty(folder) ? PrefabsRoot : folder;
+            string path = $"{targetFolder}/{name}.prefab";
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        private static GameObject CreateIceCrystalPrefab()
+        {
+            Sprite crystalSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Props/NewObstacles/Light/03_acik_buzul_kristal_sivri_engel.png");
+
+            GameObject go = new GameObject("IceCrystalSpikes");
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sortingOrder = 5;
+            sr.sprite = crystalSprite;
+
+            BoxCollider2D col = go.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(1.45f, 1.55f);
+            col.offset = new Vector2(0f, 0.775f);
+
+            HazardZone hz = go.AddComponent<HazardZone>();
+            hz.Configure(HazardZone.HazardType.Moonbeam, false, true, 1, false);
+
+            GameObject lightGo = new GameObject("IceCrystalLight");
+            lightGo.transform.SetParent(go.transform, false);
+            lightGo.transform.localPosition = new Vector3(0f, 0.85f, 0f);
+            Light2D light2d = lightGo.AddComponent<Light2D>();
+            light2d.lightType = Light2D.LightType.Point;
+            light2d.color = new Color(0.58f, 0.88f, 1.0f, 1f);
+            light2d.intensity = 1.25f;
+            light2d.pointLightOuterRadius = 2.2f;
+
+            string path = $"{PrefabsRoot}/Obstacles/IceCrystalSpikes.prefab";
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        private static GameObject CreateSolidStoneObstaclePrefab(string name, string spritePath, Vector2 boxSize,
+            Vector3? scale = null, bool flipX = false, Vector2? upperStepSize = null, Vector2? upperStepOffset = null)
+        {
+            GameObject go = new GameObject(name);
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sortingOrder = 4;
+            sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+            sr.flipX = flipX;
+
+            if (scale.HasValue)
+            {
+                go.transform.localScale = scale.Value;
+            }
+
+            BoxCollider2D lowCol = go.AddComponent<BoxCollider2D>();
+            lowCol.size = boxSize;
+            lowCol.offset = new Vector2(0f, boxSize.y * 0.5f);
+
+            if (upperStepSize.HasValue && upperStepOffset.HasValue)
+            {
+                BoxCollider2D highCol = go.AddComponent<BoxCollider2D>();
+                highCol.size = upperStepSize.Value;
+                highCol.offset = upperStepOffset.Value;
+            }
+
+            string path = $"{PrefabsRoot}/Obstacles/{name}.prefab";
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
             return prefab;
@@ -553,7 +1462,7 @@ namespace MatchstickAndInk.EditorTools
         }
 
         private static GameObject CreateHazardPrefab(string name, HazardZone.HazardType type,
-            string spritePath, bool hurtsLuma, bool hurtsNox, Vector2 boxSize, Color tint)
+            string spritePath, bool hurtsLuma, bool hurtsNox, Vector2 boxSize, Color tint, bool respawnOnTouch = false)
         {
             GameObject go = new GameObject(name);
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
@@ -568,14 +1477,183 @@ namespace MatchstickAndInk.EditorTools
             {
                 col.offset = new Vector2(0f, boxSize.y * 0.5f);
             }
+            else if (type == HazardZone.HazardType.DeepWater)
+            {
+                col.offset = new Vector2(0f, -0.15f);
+            }
 
             HazardZone hz = go.AddComponent<HazardZone>();
-            hz.Configure(type, hurtsLuma, hurtsNox, 1);
+            hz.Configure(type, hurtsLuma, hurtsNox, 1, respawnOnTouch);
 
             string path = $"{PrefabsRoot}/{name}.prefab";
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
             return prefab;
+        }
+
+        private static GameObject CreateMoonbeamPrefab()
+        {
+            Sprite beamSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Props/Hazard_SoftMoonbeam.png");
+            Sprite glowSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_WarmGlowOrb.png");
+
+            GameObject go = new GameObject("SoftMoonbeam");
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sortingOrder = 5;
+            sr.sprite = beamSprite;
+            sr.color = new Color(0.46f, 0.38f, 0.98f, 0.96f);
+
+            BoxCollider2D col = go.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(1.45f, 3.45f);
+            col.offset = new Vector2(0f, 1.725f);
+
+            HazardZone hz = go.AddComponent<HazardZone>();
+            hz.Configure(HazardZone.HazardType.Moonbeam, false, true, 1, false);
+
+            GameObject coreGo = new GameObject("MoonbeamCore");
+            coreGo.transform.SetParent(go.transform, false);
+            coreGo.transform.localScale = new Vector3(0.45f, 0.98f, 1f);
+            SpriteRenderer coreSr = coreGo.AddComponent<SpriteRenderer>();
+            coreSr.sprite = beamSprite;
+            coreSr.color = new Color(0.82f, 0.92f, 1.0f, 0.95f);
+            coreSr.sortingOrder = 5;
+
+            GameObject baseGlow = new GameObject("MoonbeamGroundGlow");
+            baseGlow.transform.SetParent(go.transform, false);
+            baseGlow.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+            baseGlow.transform.localScale = new Vector3(1.55f, 0.36f, 1f);
+            SpriteRenderer glowSr = baseGlow.AddComponent<SpriteRenderer>();
+            glowSr.sprite = glowSprite;
+            glowSr.color = new Color(0.60f, 0.55f, 1.0f, 0.92f);
+            glowSr.sortingOrder = 4;
+
+            GameObject lightGo = new GameObject("MoonbeamLight");
+            lightGo.transform.SetParent(go.transform, false);
+            lightGo.transform.localPosition = new Vector3(0f, 1.4f, 0f);
+            Light2D light2d = lightGo.AddComponent<Light2D>();
+            light2d.lightType = Light2D.LightType.Point;
+            light2d.color = new Color(0.58f, 0.52f, 1.0f, 1f);
+            light2d.intensity = 1.5f;
+            light2d.pointLightOuterRadius = 3.8f;
+
+            string path = $"{PrefabsRoot}/SoftMoonbeam.prefab";
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        private static GameObject CreateNextLevelPortalPrefab()
+        {
+            Sprite arrowSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Props/Prop_NextLevelArrow.png");
+            Sprite glowSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_WarmGlowOrb.png");
+
+            GameObject go = new GameObject("NextLevelPortal");
+            BoxCollider2D col = go.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(2.1f, 3.0f);
+            col.offset = new Vector2(0f, 1.5f);
+
+            GameObject arrowGo = new GameObject("ArrowVisual");
+            arrowGo.transform.SetParent(go.transform, false);
+            arrowGo.transform.localPosition = new Vector3(0f, 1.45f, 0f);
+            arrowGo.transform.localScale = new Vector3(1.05f, 1.05f, 1f);
+            SpriteRenderer arrowSr = arrowGo.AddComponent<SpriteRenderer>();
+            arrowSr.sprite = arrowSprite;
+            arrowSr.sortingOrder = 6;
+
+            GameObject glowGo = new GameObject("PortalGlow");
+            glowGo.transform.SetParent(go.transform, false);
+            glowGo.transform.localPosition = new Vector3(0f, 1.45f, 0f);
+            glowGo.transform.localScale = new Vector3(1.5f, 1.5f, 1f);
+            SpriteRenderer glowSr = glowGo.AddComponent<SpriteRenderer>();
+            glowSr.sprite = glowSprite;
+            glowSr.color = new Color(0.55f, 0.92f, 1.0f, 0.65f);
+            glowSr.sortingOrder = 4;
+
+            GameObject lightGo = new GameObject("PortalLight");
+            lightGo.transform.SetParent(go.transform, false);
+            lightGo.transform.localPosition = new Vector3(0f, 1.45f, 0f);
+            Light2D light2d = lightGo.AddComponent<Light2D>();
+            light2d.lightType = Light2D.LightType.Point;
+            light2d.color = new Color(0.65f, 0.92f, 1.0f, 1f);
+            light2d.intensity = 1.3f;
+            light2d.pointLightOuterRadius = 4.2f;
+
+            LevelExitPortal portal = go.AddComponent<LevelExitPortal>();
+            SetField(portal, "arrowVisual", arrowGo.transform);
+
+            string path = $"{PrefabsRoot}/NextLevelPortal.prefab";
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
+        private static void EnsureNextLevelArrowSprite()
+        {
+            string arrowPath = "Assets/Art/Props/Prop_NextLevelArrow.png";
+            string fullPath = Path.Combine(Directory.GetCurrentDirectory(), arrowPath);
+            if (File.Exists(fullPath)) return;
+
+            EnsureFolder("Assets/Art/Props");
+            const int size = 256;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Color32 clear = new Color32(0, 0, 0, 0);
+            Color32 outline = new Color32(36, 46, 72, 255);
+            Color32 fillLeft = new Color32(108, 224, 248, 255);
+            Color32 fillRight = new Color32(252, 214, 118, 255);
+
+            Color32[] pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x - size * 0.5f) / (size * 0.5f); // -1..1
+                    float ny = (y - size * 0.5f) / (size * 0.5f); // -1..1
+                    float absY = Mathf.Abs(ny);
+
+                    bool inside = false;
+                    bool isBorder = false;
+
+                    // Arrow shaft: x in [-0.72, 0.12], |y| <= 0.24
+                    // Arrow head: x in [0.05, 0.78], |y| <= 0.62 * (0.78 - x) / 0.73
+                    float headHalfH = (nx >= 0.04f && nx <= 0.80f) ? 0.62f * (0.80f - nx) / 0.76f : -1f;
+                    bool inShaft = nx >= -0.74f && nx <= 0.12f && absY <= 0.24f;
+                    bool inHead = nx >= 0.04f && nx <= 0.80f && absY <= headHalfH;
+
+                    float headBorderH = (nx >= 0.00f && nx <= 0.86f) ? 0.69f * (0.86f - nx) / 0.86f : -1f;
+                    bool inOuterShaft = nx >= -0.80f && nx <= 0.16f && absY <= 0.30f;
+                    bool inOuterHead = nx >= 0.00f && nx <= 0.86f && absY <= headBorderH;
+
+                    if (inShaft || inHead)
+                    {
+                        inside = true;
+                    }
+                    else if (inOuterShaft || inOuterHead)
+                    {
+                        isBorder = true;
+                    }
+
+                    if (inside)
+                    {
+                        float t = Mathf.Clamp01((nx + 0.74f) / 1.54f);
+                        pixels[y * size + x] = Color32.Lerp(fillLeft, fillRight, t);
+                    }
+                    else if (isBorder)
+                    {
+                        pixels[y * size + x] = outline;
+                    }
+                    else
+                    {
+                        pixels[y * size + x] = clear;
+                    }
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(arrowPath, ImportAssetOptions.ForceUpdate);
         }
 
         private static GameObject CreateVfxPrefab(string name, string spritePath, Color tint, float lifetime, float startScale, float endScale)
@@ -613,17 +1691,17 @@ namespace MatchstickAndInk.EditorTools
             return mat;
         }
 
-        private static GameObject CreateParallaxHierarchy(Transform camTransform)
+        private static GameObject CreateParallaxHierarchy(Transform camTransform, Color mountainTint, Color forestTint, Color mistTint)
         {
             GameObject root = new GameObject("--- PARALLAX BACKGROUNDS ---");
             ParallaxBackground pb = root.AddComponent<ParallaxBackground>();
 
             ParallaxBackground.ParallaxLayer l1 = CreateParallaxLayer(root.transform, "BG_Layer1_FarMountains",
-                "Assets/Art/Environment/Backgrounds/BG_Layer1_FarMountains.png", -30, new Vector2(0.88f, 0.35f), new Vector3(14f, 2.6f, 0f), 1.35f);
+                "Assets/Art/Environment/Backgrounds/BG_Layer1_FarMountains.png", -30, new Vector2(0.85f, 0.25f), new Vector3(0f, 2.4f, 0f), 1.45f, mountainTint);
             ParallaxBackground.ParallaxLayer l2 = CreateParallaxLayer(root.transform, "BG_Layer2_MidForest",
-                "Assets/Art/Environment/Backgrounds/BG_Layer2_MidForest.png", -20, new Vector2(0.62f, 0.22f), new Vector3(14f, 3.2f, 0f), 1.30f);
+                "Assets/Art/Environment/Backgrounds/BG_Layer2_MidForest.png", -20, new Vector2(0.58f, 0.18f), new Vector3(0f, 3.8f, 0f), 1.35f, forestTint);
             ParallaxBackground.ParallaxLayer l3 = CreateParallaxLayer(root.transform, "BG_Layer3_ForegroundVines",
-                "Assets/Art/Environment/Backgrounds/BG_Layer3_ForegroundVines.png", -12, new Vector2(0.40f, 0.12f), new Vector3(14f, 1.5f, 0f), 1.30f);
+                "Assets/Art/Environment/Backgrounds/BG_Layer3_ForegroundVines.png", -10, new Vector2(0.35f, 0.10f), new Vector3(0f, 2.4f, 0f), 1.35f, mistTint);
 
             SetField(pb, "cameraTransform", camTransform);
             SetField(pb, "layers", new[] { l1, l2, l3 });
@@ -631,7 +1709,7 @@ namespace MatchstickAndInk.EditorTools
         }
 
         private static ParallaxBackground.ParallaxLayer CreateParallaxLayer(Transform parent, string name, string spritePath, int sortingOrder,
-            Vector2 multiplier, Vector3 pos, float uniformScale)
+            Vector2 multiplier, Vector3 pos, float uniformScale, Color tint)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -640,6 +1718,7 @@ namespace MatchstickAndInk.EditorTools
 
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+            sr.color = tint;
             sr.sortingOrder = sortingOrder;
 
             return new ParallaxBackground.ParallaxLayer
@@ -679,11 +1758,25 @@ namespace MatchstickAndInk.EditorTools
             Sprite sp = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
             SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sp;
-            sr.sortingOrder = 1;
+            sr.sortingOrder = 2;
 
             BoxCollider2D col = go.AddComponent<BoxCollider2D>();
             col.size = colSize;
             col.offset = colOffset;
+        }
+
+        private static void CreateStaticVineBridge(Transform parent, string name, Vector3 pos, Vector3 scale)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            go.transform.localScale = scale;
+
+            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Props/Prop_VineBridge.png");
+            sr.sortingOrder = 2;
+
+            ApplyArchedBridgeCollider(go);
         }
 
         private static void CreateInvisibleBox(Transform parent, string name, Vector3 pos, Vector2 size)
@@ -695,7 +1788,7 @@ namespace MatchstickAndInk.EditorTools
             col.size = size;
         }
 
-        private static void CreateHudCanvas(CharacterSwitcher switcher, TetherController tether)
+        private static void CreateHudCanvas(CharacterSwitcher switcher, TetherController tether, LevelSpec spec, int totalLevels)
         {
             GameObject canvasGo = new GameObject("--- HUD CANVAS ---");
             Canvas canvas = canvasGo.AddComponent<Canvas>();
@@ -703,9 +1796,10 @@ namespace MatchstickAndInk.EditorTools
             CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
-            Font uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            TMP_FontAsset uiFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TmpFontAssetPath) ?? EnsureTmpUiFontAsset();
 
             UIManager ui = canvasGo.AddComponent<UIManager>();
             SetField(ui, "characterSwitcher", switcher);
@@ -744,6 +1838,27 @@ namespace MatchstickAndInk.EditorTools
             SetField(ui, "lumaPortraitButton", lumaBtn);
             SetField(ui, "noxPortraitButton", noxBtn);
 
+            // Top-left/center Level Badge
+            GameObject lvlBadge = new GameObject("LevelTitleBadge");
+            lvlBadge.transform.SetParent(canvasGo.transform, false);
+            RectTransform lvlBadgeRt = lvlBadge.AddComponent<RectTransform>();
+            lvlBadgeRt.anchorMin = lvlBadgeRt.anchorMax = new Vector2(0f, 1f);
+            lvlBadgeRt.pivot = new Vector2(0f, 1f);
+            lvlBadgeRt.anchoredPosition = new Vector2(36f, -222f);
+            lvlBadgeRt.sizeDelta = new Vector2(440f, 44f);
+            Image lvlBg = lvlBadge.AddComponent<Image>();
+            lvlBg.color = new Color(0.10f, 0.14f, 0.22f, 0.88f);
+
+            GameObject lvlTxtGo = new GameObject("LevelTitleText");
+            lvlTxtGo.transform.SetParent(lvlBadge.transform, false);
+            RectTransform lvlTxtRt = lvlTxtGo.AddComponent<RectTransform>();
+            lvlTxtRt.anchorMin = Vector2.zero;
+            lvlTxtRt.anchorMax = Vector2.one;
+            lvlTxtRt.offsetMin = new Vector2(14f, 0f);
+            lvlTxtRt.offsetMax = new Vector2(-14f, 0f);
+            TMP_Text lvlTxt = CreateUiText(lvlTxtGo, uiFont, $"BÖLÜM {spec.Number}/{totalLevels}  —  {spec.DisplayName}", 20, TextAlignmentOptions.MidlineLeft, new Color(0.98f, 0.99f, 1f, 1f), FontStyles.Bold, 0f, false);
+            SetField(ui, "levelTitleText", lvlTxt);
+
             GameObject tbFrame = new GameObject("TetherBar_Frame");
             tbFrame.transform.SetParent(canvasGo.transform, false);
             RectTransform tbRt = tbFrame.AddComponent<RectTransform>();
@@ -764,6 +1879,7 @@ namespace MatchstickAndInk.EditorTools
             fillImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/UI_TetherBar_Fill.png");
             fillImg.type = Image.Type.Filled;
             fillImg.fillMethod = Image.FillMethod.Horizontal;
+            fillImg.fillAmount = 1f;
             SetField(ui, "tetherFillImage", fillImg);
 
             GameObject hintBgGo = new GameObject("ControlsHintBg");
@@ -772,18 +1888,22 @@ namespace MatchstickAndInk.EditorTools
             hintBgRt.anchorMin = hintBgRt.anchorMax = new Vector2(0.5f, 1f);
             hintBgRt.pivot = new Vector2(0.5f, 1f);
             hintBgRt.anchoredPosition = new Vector2(0f, -104f);
-            hintBgRt.sizeDelta = new Vector2(780f, 38f);
+            hintBgRt.sizeDelta = new Vector2(1020f, 44f);
             Image hintBgImg = hintBgGo.AddComponent<Image>();
-            hintBgImg.color = new Color(0.14f, 0.18f, 0.28f, 0.72f);
+            hintBgImg.color = new Color(0.10f, 0.14f, 0.22f, 0.88f);
 
             GameObject hintGo = new GameObject("ControlsHintText");
             hintGo.transform.SetParent(hintBgGo.transform, false);
             RectTransform hintRt = hintGo.AddComponent<RectTransform>();
             hintRt.anchorMin = Vector2.zero;
             hintRt.anchorMax = Vector2.one;
-            hintRt.offsetMin = hintRt.offsetMax = Vector2.zero;
-            Text hintTxt = CreateUiText(hintGo, uiFont, "", 20, TextAnchor.MiddleCenter, new Color(0.94f, 0.96f, 1f, 1f));
+            hintRt.offsetMin = new Vector2(14f, 0f);
+            hintRt.offsetMax = new Vector2(-14f, 0f);
+            TMP_Text hintTxt = CreateUiText(hintGo, uiFont, "", 20, TextAlignmentOptions.Center, new Color(0.98f, 0.99f, 1f, 1f), FontStyles.Bold, 0f, false);
             SetField(ui, "statusHintText", hintTxt);
+
+            Button guideToggle = CreateSimpleTextButton(canvasGo.transform, uiFont, "OpenGuideBtn", "Rehber (H)", new Vector2(1f, 1f), new Vector2(-345f, -48f), new Vector2(180f, 48f));
+            SetField(ui, "openGuideButton", guideToggle);
 
             Button mobToggle = CreateSimpleTextButton(canvasGo.transform, uiFont, "ToggleMobileBtn", "Mobil Kontroller", new Vector2(1f, 1f), new Vector2(-130f, -48f), new Vector2(200f, 48f));
             SetField(ui, "toggleMobileButton", mobToggle);
@@ -791,35 +1911,330 @@ namespace MatchstickAndInk.EditorTools
             GameObject mobileRoot = CreateMobileControlsPanel(canvasGo.transform, uiFont);
             SetField(ui, "mobileControlsRoot", mobileRoot);
 
+            GameObject guideOverlay = new GameObject("ControlsGuidePanel");
+            guideOverlay.transform.SetParent(canvasGo.transform, false);
+            RectTransform goRt = guideOverlay.AddComponent<RectTransform>();
+            goRt.anchorMin = Vector2.zero;
+            goRt.anchorMax = Vector2.one;
+            goRt.offsetMin = goRt.offsetMax = Vector2.zero;
+            Image goBg = guideOverlay.AddComponent<Image>();
+            goBg.color = new Color(0.04f, 0.06f, 0.12f, 0.82f);
+
+            BuildControlsGuideContent(guideOverlay.transform, uiFont, lumaPortSp, noxPortSp, "DEVAM ET  (Enter)", out Button closeGuideBtn);
+            SetField(ui, "guidePanel", guideOverlay);
+            SetField(ui, "closeGuideButton", closeGuideBtn);
+            SetField(ui, "showGuideOnStartIfDirectLevel1", spec.Number == 1);
+            guideOverlay.SetActive(false);
+
             GameObject bannerGo = new GameObject("LevelCompleteBanner");
             bannerGo.transform.SetParent(canvasGo.transform, false);
             RectTransform banRt = bannerGo.AddComponent<RectTransform>();
             banRt.anchorMin = banRt.anchorMax = new Vector2(0.5f, 0.5f);
-            banRt.sizeDelta = new Vector2(680f, 140f);
+            banRt.sizeDelta = new Vector2(740f, 210f);
             Image banBg = bannerGo.AddComponent<Image>();
-            banBg.color = new Color(0.12f, 0.16f, 0.25f, 0.90f);
+            banBg.color = new Color(0.10f, 0.14f, 0.22f, 0.94f);
+
             GameObject banTxtGo = new GameObject("BannerText");
             banTxtGo.transform.SetParent(bannerGo.transform, false);
             RectTransform btRt = banTxtGo.AddComponent<RectTransform>();
-            btRt.anchorMin = Vector2.zero;
-            btRt.anchorMax = Vector2.one;
+            btRt.anchorMin = new Vector2(0f, 0.38f);
+            btRt.anchorMax = new Vector2(1f, 1f);
             btRt.offsetMin = btRt.offsetMax = Vector2.zero;
-            CreateUiText(banTxtGo, uiFont, "BOLUM 1 TAMAMLANDI!\nKibrit ve Murekkep Birlikte Parliyor", 32, TextAnchor.MiddleCenter, new Color(0.98f, 0.90f, 0.62f, 1f));
+            string banTitle = string.IsNullOrEmpty(spec.NextSceneName)
+                ? $"BÖLÜM {spec.Number}/{totalLevels} TAMAMLANDI!\nLuma ve Nox Zirveye Ulaştı!"
+                : $"BÖLÜM {spec.Number}/{totalLevels} TAMAMLANDI!\n{spec.DisplayName} Geçildi";
+            CreateUiText(banTxtGo, uiFont, banTitle, 28, TextAlignmentOptions.Center, new Color(1f, 0.90f, 0.55f, 1f), FontStyles.Bold, 6f, true);
+
+            string nextBtnText = string.IsNullOrEmpty(spec.NextSceneName) ? "Baştan Oyna" : "Sonraki Bölüm ->";
+            Button nextBtn = CreateSimpleTextButton(bannerGo.transform, uiFont, "NextLevelBtn", nextBtnText, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(270f, 50f));
+            TMP_Text nextBtnLabel = nextBtn.GetComponentInChildren<TMP_Text>();
+            SetField(ui, "nextLevelButton", nextBtn);
+            SetField(ui, "nextLevelButtonLabel", nextBtnLabel);
             SetField(ui, "levelCompleteBanner", bannerGo);
         }
 
-        private static Text CreateUiText(GameObject go, Font font, string content, int size, TextAnchor align, Color color)
+        private static void BuildMainMenuScene(string scenePath)
         {
-            Text txt = go.AddComponent<Text>();
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            GameObject camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            Camera cam = camGo.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 5.0f;
+            cam.backgroundColor = new Color(0.68f, 0.76f, 0.90f, 1f);
+            camGo.AddComponent<UniversalAdditionalCameraData>();
+            camGo.AddComponent<AudioListener>();
+            camGo.transform.position = new Vector3(0f, 1.5f, -10f);
+
+            GameObject globalLightGo = new GameObject("Global Light 2D");
+            Light2D globalLight = globalLightGo.AddComponent<Light2D>();
+            globalLight.lightType = Light2D.LightType.Global;
+            globalLight.color = new Color(0.92f, 0.96f, 1.0f, 1f);
+            globalLight.intensity = 0.95f;
+
+            CreateParallaxHierarchy(camGo.transform,
+                new Color(0.84f, 0.90f, 1.0f, 1f),
+                new Color(0.78f, 0.86f, 0.96f, 1f),
+                new Color(0.88f, 0.94f, 1f, 0.55f));
+
+            GameObject canvasGo = new GameObject("--- MAIN MENU CANVAS ---");
+            Canvas canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            GameObject backdrop = new GameObject("MenuBackdrop");
+            backdrop.transform.SetParent(canvasGo.transform, false);
+            RectTransform bdRt = backdrop.AddComponent<RectTransform>();
+            bdRt.anchorMin = Vector2.zero;
+            bdRt.anchorMax = Vector2.one;
+            bdRt.offsetMin = bdRt.offsetMax = Vector2.zero;
+            Image bdImg = backdrop.AddComponent<Image>();
+            bdImg.color = new Color(0.05f, 0.08f, 0.14f, 0.45f);
+
+            TMP_FontAsset uiFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TmpFontAssetPath) ?? EnsureTmpUiFontAsset();
+            Sprite lumaPortSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/UI_Portrait_Luma.png");
+            Sprite noxPortSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/UI_Portrait_Nox.png");
+
+            BuildControlsGuideContent(canvasGo.transform, uiFont, lumaPortSp, noxPortSp, "OYUNA BAŞLA  (Enter)", out Button startBtn);
+
+            MainMenuController menuCtrl = canvasGo.AddComponent<MainMenuController>();
+            SetField(menuCtrl, "startButton", startBtn);
+            SetField(menuCtrl, "firstLevelSceneName", "Level1_Tutorial");
+
+            CreateEventSystem();
+            EditorSceneManager.SaveScene(scene, scenePath);
+        }
+
+        private static GameObject BuildControlsGuideContent(Transform parent, TMP_FontAsset uiFont, Sprite lumaPortrait, Sprite noxPortrait,
+            string buttonText, out Button actionButton)
+        {
+            GameObject card = new GameObject("GuideCard");
+            card.transform.SetParent(parent, false);
+            RectTransform cardRt = card.AddComponent<RectTransform>();
+            cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRt.sizeDelta = new Vector2(1540f, 940f);
+            Image cardBg = card.AddComponent<Image>();
+            cardBg.color = new Color(0.07f, 0.10f, 0.16f, 0.97f);
+
+            // Header Title & Subtitle (Top-anchored)
+            GameObject titleGo = new GameObject("TitleText");
+            titleGo.transform.SetParent(card.transform, false);
+            RectTransform titleRt = titleGo.AddComponent<RectTransform>();
+            titleRt.anchorMin = new Vector2(0.5f, 1f);
+            titleRt.anchorMax = new Vector2(0.5f, 1f);
+            titleRt.pivot = new Vector2(0.5f, 1f);
+            titleRt.anchoredPosition = new Vector2(0f, -18f);
+            titleRt.sizeDelta = new Vector2(1440f, 54f);
+            CreateUiText(titleGo, uiFont, "LUMA VE NOX", 44, TextAlignmentOptions.Center, new Color(1f, 0.90f, 0.53f, 1f), FontStyles.Bold, 0f, false);
+
+            GameObject subGo = new GameObject("SubtitleText");
+            subGo.transform.SetParent(card.transform, false);
+            RectTransform subRt = subGo.AddComponent<RectTransform>();
+            subRt.anchorMin = new Vector2(0.5f, 1f);
+            subRt.anchorMax = new Vector2(0.5f, 1f);
+            subRt.pivot = new Vector2(0.5f, 1f);
+            subRt.anchoredPosition = new Vector2(0f, -74f);
+            subRt.sizeDelta = new Vector2(1440f, 34f);
+            CreateUiText(subGo, uiFont, "Tuşlar, Yetenekler ve Karakter Rehberi", 24, TextAlignmentOptions.Center, new Color(0.72f, 0.90f, 1.0f, 1f), FontStyles.Bold, 0f, false);
+
+            // General Controls Strip (-118 .. -280)
+            GameObject genBox = new GameObject("GeneralControlsBox");
+            genBox.transform.SetParent(card.transform, false);
+            RectTransform genRt = genBox.AddComponent<RectTransform>();
+            genRt.anchorMin = new Vector2(0.5f, 1f);
+            genRt.anchorMax = new Vector2(0.5f, 1f);
+            genRt.pivot = new Vector2(0.5f, 1f);
+            genRt.anchoredPosition = new Vector2(0f, -118f);
+            genRt.sizeDelta = new Vector2(1440f, 162f);
+            Image genBg = genBox.AddComponent<Image>();
+            genBg.color = new Color(0.12f, 0.18f, 0.29f, 0.96f);
+
+            GameObject genTxtGo = new GameObject("GeneralControlsText");
+            genTxtGo.transform.SetParent(genBox.transform, false);
+            RectTransform genTxtRt = genTxtGo.AddComponent<RectTransform>();
+            genTxtRt.anchorMin = Vector2.zero;
+            genTxtRt.anchorMax = Vector2.one;
+            genTxtRt.offsetMin = new Vector2(30f, 10f);
+            genTxtRt.offsetMax = new Vector2(-30f, -10f);
+            CreateUiText(genTxtGo, uiFont,
+                "<b><color=#FFE078>GENEL KONTROLLER</color></b>\n" +
+                "• <b><color=#FFE078>[A / D]</color></b> veya <b><color=#FFE078>[Ok Tuşları]</color></b> : Sola / Sağa hareket et\n" +
+                "• <b><color=#FFE078>[Space / W]</color></b> : Zıpla  (Luma ile havada basılı tutunca yavaşça süzülür)\n" +
+                "• <b><color=#FFE078>[Tab]</color></b> : Karakter değiştir (Luma <-> Nox)     |     <b><color=#FFE078>[H]</color></b> : Bu Rehberi Aç / Kapat",
+                22, TextAlignmentOptions.MidlineLeft, Color.white, FontStyles.Normal, 6f, true);
+
+            // Character Cards Top-Anchored at -300 (clean 20px gap below -280, ends at -810)
+            CreateCharacterGuideCard(card.transform, uiFont, lumaPortrait,
+                "LUMA — Işık Ruhu",
+                new Color(0.11f, 0.17f, 0.27f, 0.96f),
+                new Color(0.60f, 0.94f, 1.0f, 1f),
+                "<b><color=#FFE078>[E] BLOOM (Işık / Çiçek Yeteneği):</color></b>\n" +
+                "• Su kenarındaki yeşil filizleri yürünen sarmaşık köprüye dönüştürür.\n" +
+                "• Fenerleri yakıp kayıt noktası (checkpoint) alır ve canı tam doldurur.\n" +
+                "• Nox yakındayken can eksilmişse +1 kalp iyileştirir.\n\n" +
+                "<color=#88FFB8>[+] Güçlü Yönü:</color> Ay ışığı süzmesinden ve buz kristallerinden zarar görmez.\n" +
+                "<color=#FF8C8C>[!] Dikkat:</color> Koyu dikenler, kök kemerleri ve sivri engeller can götürür!",
+                new Vector2(-368f, -300f));
+
+            CreateCharacterGuideCard(card.transform, uiFont, noxPortrait,
+                "NOX — Mürekkep Ruhu",
+                new Color(0.14f, 0.12f, 0.24f, 0.96f),
+                new Color(0.84f, 0.76f, 1.0f, 1f),
+                "<b><color=#FFE078>[E] IGNITE (Yakın Patlama):</color></b>\n" +
+                "• Odun barikatları, kök duvarları, kök kemerlerini ve dikenli engelleri yakıp kırar.\n\n" +
+                "<b><color=#FFE078>[Shift] SLIDE / DASH (Hızlı Atılma):</color></b>\n" +
+                "• Hızla ileri atılarak yolundaki barikat ve dikenli engelleri parçalar.\n\n" +
+                "<color=#88FFB8>[+] Güçlü Yönü:</color> Dikenli ve ahşap engelleri temizleyebilir.\n" +
+                "<color=#FF8C8C>[!] Dikkat:</color> Ay ışığı süzmeleri ve buz kristalleri can götürür!",
+                new Vector2(368f, -300f));
+
+            // Action Button (Bottom-anchored cleanly with 24px gap below cards)
+            actionButton = CreateSimpleTextButton(card.transform, uiFont, "GuideActionBtn", buttonText,
+                new Vector2(0.5f, 0f), new Vector2(0f, 36f), new Vector2(400f, 70f));
+            RectTransform btnRt = actionButton.GetComponent<RectTransform>();
+            if (btnRt != null)
+            {
+                btnRt.pivot = new Vector2(0.5f, 0f);
+                btnRt.anchoredPosition = new Vector2(0f, 36f);
+            }
+            Image btnBg = actionButton.GetComponent<Image>();
+            if (btnBg != null) btnBg.color = new Color(0.16f, 0.54f, 0.76f, 1.0f);
+            TMP_Text btnLabel = actionButton.GetComponentInChildren<TMP_Text>();
+            if (btnLabel != null)
+            {
+                btnLabel.fontSize = 26;
+                btnLabel.fontStyle = FontStyles.Bold;
+            }
+
+            return card;
+        }
+
+        private static void CreateCharacterGuideCard(Transform parent, TMP_FontAsset uiFont, Sprite portrait, string heading,
+            Color bgColor, Color titleColor, string bodyText, Vector2 anchoredPos)
+        {
+            GameObject panel = new GameObject("CharacterCard_" + heading.Split(' ')[0]);
+            panel.transform.SetParent(parent, false);
+            RectTransform rt = panel.AddComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = new Vector2(700f, 510f);
+            Image bg = panel.AddComponent<Image>();
+            bg.color = bgColor;
+
+            GameObject portGo = new GameObject("Portrait");
+            portGo.transform.SetParent(panel.transform, false);
+            RectTransform pRt = portGo.AddComponent<RectTransform>();
+            pRt.anchorMin = pRt.anchorMax = new Vector2(0f, 1f);
+            pRt.pivot = new Vector2(0f, 1f);
+            pRt.anchoredPosition = new Vector2(24f, -18f);
+            pRt.sizeDelta = new Vector2(88f, 88f);
+            Image pImg = portGo.AddComponent<Image>();
+            pImg.sprite = portrait;
+
+            GameObject hdrGo = new GameObject("Header");
+            hdrGo.transform.SetParent(panel.transform, false);
+            RectTransform hRt = hdrGo.AddComponent<RectTransform>();
+            hRt.anchorMin = new Vector2(0f, 1f);
+            hRt.anchorMax = new Vector2(1f, 1f);
+            hRt.pivot = new Vector2(0f, 1f);
+            hRt.anchoredPosition = new Vector2(126f, -24f);
+            hRt.sizeDelta = new Vector2(-146f, 74f);
+            CreateUiText(hdrGo, uiFont, heading, 27, TextAlignmentOptions.MidlineLeft, titleColor, FontStyles.Bold, 0f, false);
+
+            GameObject bodyGo = new GameObject("BodyText");
+            bodyGo.transform.SetParent(panel.transform, false);
+            RectTransform bRt = bodyGo.AddComponent<RectTransform>();
+            bRt.anchorMin = Vector2.zero;
+            bRt.anchorMax = Vector2.one;
+            bRt.offsetMin = new Vector2(26f, 18f);
+            bRt.offsetMax = new Vector2(-26f, -118f);
+            CreateUiText(bodyGo, uiFont, bodyText, 22, TextAlignmentOptions.TopLeft, Color.white, FontStyles.Normal, 6f, true);
+        }
+
+        private static TMP_FontAsset EnsureTmpUiFontAsset()
+        {
+            EnsureFolder("Assets/Fonts");
+
+            string ttfPath = "Assets/TextMesh Pro/Fonts/LiberationSans.ttf";
+            TrueTypeFontImporter ttfImp = AssetImporter.GetAtPath(ttfPath) as TrueTypeFontImporter;
+            if (ttfImp != null && !ttfImp.includeFontData)
+            {
+                ttfImp.includeFontData = true;
+                ttfImp.SaveAndReimport();
+            }
+
+            Font sourceFont = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
+            if (sourceFont == null)
+            {
+                sourceFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TmpFontAssetPath) != null)
+            {
+                AssetDatabase.DeleteAsset(TmpFontAssetPath);
+            }
+
+            TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(sourceFont, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
+            if (fontAsset == null)
+            {
+                Debug.LogError("[Matchstick & Ink] Failed to create TMP_FontAsset! Falling back to TMP_Settings.defaultFontAsset.");
+                return TMP_Settings.defaultFontAsset;
+            }
+
+            fontAsset.name = "MatchstickUI_SDF";
+
+            const string charset =
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 " +
+                "ÇĞİÖŞÜçğıöşü•—→↔!?.,:;()[]/-+*%#&'\"<>|=";
+            fontAsset.TryAddCharacters(charset, out string missingChars);
+            Debug.Log($"[Matchstick & Ink] Created TMP SDF font asset at {TmpFontAssetPath}. Missing chars: '{missingChars}'");
+
+            AssetDatabase.CreateAsset(fontAsset, TmpFontAssetPath);
+            if (fontAsset.material != null)
+            {
+                fontAsset.material.name = "MatchstickUI_SDF Material";
+                AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+            }
+            if (fontAsset.atlasTextures != null)
+            {
+                for (int i = 0; i < fontAsset.atlasTextures.Length; i++)
+                {
+                    if (fontAsset.atlasTextures[i] != null)
+                    {
+                        fontAsset.atlasTextures[i].name = $"MatchstickUI_SDF Atlas {i}";
+                        AssetDatabase.AddObjectToAsset(fontAsset.atlasTextures[i], fontAsset);
+                    }
+                }
+            }
+
+            EditorUtility.SetDirty(fontAsset);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TmpFontAssetPath) ?? fontAsset;
+        }
+
+        private static TMP_Text CreateUiText(GameObject go, TMP_FontAsset font, string content, float size, TextAlignmentOptions align, Color color,
+            FontStyles style = FontStyles.Normal, float lineSpacingEm = 0f, bool wrap = true)
+        {
+            TextMeshProUGUI txt = go.AddComponent<TextMeshProUGUI>();
             txt.font = font;
             txt.text = content;
             txt.fontSize = size;
+            txt.fontStyle = style;
+            txt.lineSpacing = lineSpacingEm;
+            txt.richText = true;
+            txt.extraPadding = true;
+            txt.textWrappingMode = wrap ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            txt.overflowMode = TextOverflowModes.Overflow;
             txt.alignment = align;
             txt.color = color;
             txt.raycastTarget = false;
-            Shadow sh = go.AddComponent<Shadow>();
-            sh.effectColor = new Color(0f, 0f, 0f, 0.55f);
-            sh.effectDistance = new Vector2(1.5f, -1.5f);
             return txt;
         }
 
@@ -836,7 +2251,7 @@ namespace MatchstickAndInk.EditorTools
             return go.AddComponent<Button>();
         }
 
-        private static Button CreateSimpleTextButton(Transform parent, Font font, string name, string label, Vector2 anchor, Vector2 pos, Vector2 size)
+        private static Button CreateSimpleTextButton(Transform parent, TMP_FontAsset font, string name, string label, Vector2 anchor, Vector2 pos, Vector2 size)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -854,11 +2269,11 @@ namespace MatchstickAndInk.EditorTools
             trt.anchorMin = Vector2.zero;
             trt.anchorMax = Vector2.one;
             trt.offsetMin = trt.offsetMax = Vector2.zero;
-            CreateUiText(tGo, font, label, 20, TextAnchor.MiddleCenter, Color.white);
+            CreateUiText(tGo, font, label, 21, TextAlignmentOptions.Center, Color.white, FontStyles.Bold, 0f, false);
             return btn;
         }
 
-        private static GameObject CreateMobileControlsPanel(Transform parent, Font font)
+        private static GameObject CreateMobileControlsPanel(Transform parent, TMP_FontAsset font)
         {
             GameObject panel = new GameObject("MobileControls");
             panel.transform.SetParent(parent, false);
@@ -889,7 +2304,7 @@ namespace MatchstickAndInk.EditorTools
             return panel;
         }
 
-        private static void CreateTouchActionBtn(Transform parent, Font font, string name, string label, Sprite sp, Vector2 pos, Vector2 size,
+        private static void CreateTouchActionBtn(Transform parent, TMP_FontAsset font, string name, string label, Sprite sp, Vector2 pos, Vector2 size,
             MobileHoldButton.ButtonAction action, float alpha, Vector2? anchorOverride = null)
         {
             GameObject go = new GameObject(name);
@@ -912,13 +2327,7 @@ namespace MatchstickAndInk.EditorTools
                 trt.anchorMin = Vector2.zero;
                 trt.anchorMax = Vector2.one;
                 trt.offsetMin = trt.offsetMax = Vector2.zero;
-                Text txt = go.transform.GetChild(0).gameObject.AddComponent<Text>();
-                txt.font = font;
-                txt.text = label;
-                txt.fontSize = 18;
-                txt.alignment = TextAnchor.MiddleCenter;
-                txt.color = new Color(0.18f, 0.22f, 0.34f, 1f);
-                txt.raycastTarget = false;
+                CreateUiText(tGo, font, label, 18, TextAlignmentOptions.Center, new Color(0.18f, 0.22f, 0.34f, 1f), FontStyles.Bold, 0f, false);
             }
         }
 
@@ -954,6 +2363,10 @@ namespace MatchstickAndInk.EditorTools
             {
                 if (prop.propertyType == SerializedPropertyType.ObjectReference)
                     prop.objectReferenceValue = null;
+            }
+            else if (value is string sv)
+            {
+                prop.stringValue = sv;
             }
             else if (value is Object unityObj)
             {

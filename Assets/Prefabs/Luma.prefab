@@ -50,7 +50,7 @@ MonoBehaviour:
   m_Light2DProvider:
     rid: -2
   m_SelectionSources:
-    rid: 8379861068680790193
+    rid: 3030672136311144448
   m_FalloffIntensity: 0.5
   m_Color: {r: 0.76, g: 0.92, b: 1, a: 1}
   m_Intensity: 0.65
@@ -98,7 +98,7 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 8379861068680790193
+    - rid: 3030672136311144448
       type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
       data:
         m_SelectedHashCode: 3
@@ -238,7 +238,7 @@ CapsuleCollider2D:
   m_Enabled: 1
   serializedVersion: 3
   m_Density: 1
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 6200000, guid: 8d204fd8b5a6d964289102e02d0caf47, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -332,9 +332,19 @@ MonoBehaviour:
   knockbackHorizontal: 5.5
   knockbackVertical: 5
   spriteFacesRightByDefault: 1
+  companionFollowDistance: 2
+  companionHoverHeight: 0.85
+  companionFollowResponse: 4.6
+  companionVelLerp: 7.5
+  companionMaxSpeed: 14.5
+  companionBobAmplitude: 0.22
+  companionBobFrequency: 2.4
+  companionMaxLeashDistance: 7.5
+  companionTiltAngle: 10
   glideFallSpeed: 1.75
   abilityRadius: 2.6
   abilityCooldown: 0.45
+  abilityEnergyCost: 15
   healNoxRadius: 2.6
   healAmountHalfHearts: 2
   healCooldown: 2.5

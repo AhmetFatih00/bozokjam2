@@ -53,6 +53,21 @@ namespace MatchstickAndInk
 
         private void Update()
         {
+            if (Time.timeScale <= 0f)
+            {
+                Horizontal = 0f;
+                JumpPressed = false;
+                JumpHeld = false;
+                AbilityPressed = false;
+                DashPressed = false;
+                SwitchPressed = false;
+                _mobileJumpDown = false;
+                _mobileAbilityDown = false;
+                _mobileDashDown = false;
+                _mobileSwitchDown = false;
+                return;
+            }
+
             float moveX = 0f;
             bool jumpDown = _mobileJumpDown;
             bool jumpHold = _mobileJumpHeld;

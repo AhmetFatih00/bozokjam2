@@ -13,17 +13,18 @@ namespace MatchstickAndInk
         [SerializeField] private float dashDuration = 0.22f;
         [SerializeField] private float dashCooldown = 0.65f;
         [SerializeField] private float dashHitRadius = 0.9f;
+        [SerializeField] private float dashEnergyCost = 12f;
         [SerializeField] private GameObject inkSplashVfxPrefab;
 
         [Header("Ignite Ability (E)")]
         [SerializeField] private float igniteRadius = 2.5f;
         [SerializeField] private float igniteCooldown = 0.5f;
+        [SerializeField] private float igniteEnergyCost = 15f;
         [SerializeField] private GameObject igniteVfxPrefab;
 
         private float _dashTimer;
         private float _dashCooldownTimer;
         private float _igniteCooldownTimer;
-        private float _defaultGravityScale;
         private float _dashDir;
 
         public bool IsDashing => _dashTimer > 0f;
@@ -37,7 +38,15 @@ namespace MatchstickAndInk
             deceleration = 65f;
             jumpForce = 13.4f;
             base.Awake();
-            _defaultGravityScale = Rb.gravityScale;
+        }
+
+        public override void SetControlActive(bool active)
+        {
+            if (!active)
+            {
+                _dashTimer = 0f;
+            }
+            base.SetControlActive(active);
         }
 
         protected override void Update()
@@ -51,7 +60,7 @@ namespace MatchstickAndInk
                 DestroyOverlappingObstaclesDuringDash();
                 if (_dashTimer <= 0f)
                 {
-                    Rb.gravityScale = _defaultGravityScale;
+                    Rb.gravityScale = DefaultGravityScale;
                 }
             }
 
@@ -78,6 +87,10 @@ namespace MatchstickAndInk
 
             _dashTimer = dashDuration;
             _dashCooldownTimer = dashCooldown;
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.ConsumeAbilityEnergy(dashEnergyCost);
+            }
             Rb.gravityScale = 0.15f;
             Rb.linearVelocity = new Vector2(_dashDir * dashSpeed, 0f);
 
@@ -96,6 +109,11 @@ namespace MatchstickAndInk
         {
             if (_igniteCooldownTimer > 0f) return;
             _igniteCooldownTimer = igniteCooldown;
+
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.ConsumeAbilityEnergy(igniteEnergyCost);
+            }
 
             if (SheetAnimator != null)
             {

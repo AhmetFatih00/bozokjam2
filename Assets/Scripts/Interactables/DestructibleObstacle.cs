@@ -65,9 +65,9 @@ namespace MatchstickAndInk
 
         private IEnumerator BurnAndDestroyRoutine(bool viaDash)
         {
-            if (solidCollider != null)
+            foreach (Collider2D c in GetComponents<Collider2D>())
             {
-                solidCollider.enabled = false;
+                c.enabled = false;
             }
 
             if (burningSprite != null)
@@ -118,7 +118,17 @@ namespace MatchstickAndInk
             HandleContact(collision.collider);
         }
 
+        private void OnCollisionStay2D(Collision2D collision)
+        {
+            HandleContact(collision.collider);
+        }
+
         private void OnTriggerEnter2D(Collider2D other)
+        {
+            HandleContact(other);
+        }
+
+        private void OnTriggerStay2D(Collider2D other)
         {
             HandleContact(other);
         }
@@ -127,7 +137,7 @@ namespace MatchstickAndInk
         {
             if (_isDestroyed || other == null) return;
 
-            NoxController nox = other.GetComponent<NoxController>();
+            NoxController nox = other.GetComponent<NoxController>() ?? other.GetComponentInParent<NoxController>();
             if (nox != null && nox.IsDashing)
             {
                 OnNoxDestroy(nox, true);
@@ -136,8 +146,8 @@ namespace MatchstickAndInk
 
             if (damagesLumaOnTouch)
             {
-                LumaController luma = other.GetComponent<LumaController>();
-                if (luma != null)
+                LumaController luma = other.GetComponent<LumaController>() ?? other.GetComponentInParent<LumaController>();
+                if (luma != null && !luma.IsCompanionGliding)
                 {
                     Vector2 kb = (luma.transform.position - transform.position).normalized;
                     luma.TakeDamage(lumaDamageHalfHearts, kb);

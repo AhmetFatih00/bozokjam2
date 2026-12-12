@@ -29,7 +29,9 @@ namespace MatchstickAndInk
         private void OnTriggerEnter2D(Collider2D other)
         {
             if (Time.time - _lastTriggerTime < triggerCooldown) return;
-            if (other == null || other.GetComponent<CharacterBase>() == null) return;
+            if (other == null) return;
+            CharacterBase character = other.GetComponent<CharacterBase>();
+            if (character == null || character.IsCompanionGliding) return;
 
             _lastTriggerTime = Time.time;
             if (GameManager.Instance == null) return;

@@ -1,15 +1,17 @@
 using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace MatchstickAndInk
 {
     /// <summary>
     /// Central game state coordinator: manages the shared 3-heart (6 half-heart) health pool,
-    /// active checkpoint position, respawn flow, and level completion state.
+    /// shared ability energy bar, active checkpoint position, respawn flow, and level progression.
     /// </summary>
 #if UNITY_6000_7_OR_NEWER
     [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
 #endif
+    [DefaultExecutionOrder(-90)]
     public partial class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
@@ -18,6 +20,15 @@ namespace MatchstickAndInk
         [Tooltip("6 half-hearts equals 3 full watercolor hearts on the HUD.")]
         [SerializeField] private int maxHalfHearts = 6;
         [SerializeField] private int startingHalfHearts = 6;
+
+        [Header("Ability Energy Bar")]
+        [SerializeField] private float maxAbilityEnergy = 100f;
+
+        [Header("Level Info & Progression")]
+        [SerializeField] private int levelNumber = 1;
+        [SerializeField] private int totalLevels = 10;
+        [SerializeField] private string levelDisplayName = "Uyanis Cayiri";
+        [SerializeField] private string nextSceneName = "";
 
         [Header("Respawn References")]
         [SerializeField] private CharacterSwitcher characterSwitcher;
@@ -28,9 +39,18 @@ namespace MatchstickAndInk
 
         public int MaxHalfHearts => maxHalfHearts;
         public int CurrentHalfHearts { get; private set; }
+        public float MaxAbilityEnergy => maxAbilityEnergy;
+        public float CurrentAbilityEnergy { get; private set; }
+        public float NormalizedAbilityEnergy => maxAbilityEnergy > 0.01f ? Mathf.Clamp01(CurrentAbilityEnergy / maxAbilityEnergy) : 0f;
+        public int LevelNumber => levelNumber;
+        public int TotalLevels => totalLevels;
+        public string LevelDisplayName => levelDisplayName;
+        public string NextSceneName => nextSceneName;
+        public bool HasNextLevel => !string.IsNullOrEmpty(nextSceneName);
         public bool IsLevelCompleted { get; private set; }
 
         public event Action<int, int> OnHealthChanged;
+        public event Action<float, float> OnAbilityEnergyChanged;
         public event Action<Vector3> OnCheckpointChanged;
         public event Action OnLevelCompleted;
 
@@ -44,6 +64,7 @@ namespace MatchstickAndInk
             Instance = this;
 
             CurrentHalfHearts = Mathf.Clamp(startingHalfHearts, 1, maxHalfHearts);
+            CurrentAbilityEnergy = maxAbilityEnergy;
         }
 
         private void OnDestroy()
@@ -63,6 +84,7 @@ namespace MatchstickAndInk
             }
 
             OnHealthChanged?.Invoke(CurrentHalfHearts, maxHalfHearts);
+            OnAbilityEnergyChanged?.Invoke(CurrentAbilityEnergy, maxAbilityEnergy);
         }
 
         public void TakeDamage(int halfHearts)
@@ -94,6 +116,19 @@ namespace MatchstickAndInk
             Heal(maxHalfHearts);
         }
 
+        public void ConsumeAbilityEnergy(float amount)
+        {
+            if (IsLevelCompleted || amount <= 0f) return;
+            CurrentAbilityEnergy = Mathf.Max(0f, CurrentAbilityEnergy - amount);
+            OnAbilityEnergyChanged?.Invoke(CurrentAbilityEnergy, maxAbilityEnergy);
+        }
+
+        public void RefillAbilityEnergy()
+        {
+            CurrentAbilityEnergy = maxAbilityEnergy;
+            OnAbilityEnergyChanged?.Invoke(CurrentAbilityEnergy, maxAbilityEnergy);
+        }
+
         public void SetCheckpoint(Vector3 worldPos)
         {
             _currentCheckpointPos = worldPos;
@@ -106,17 +141,18 @@ namespace MatchstickAndInk
             {
                 CurrentHalfHearts = maxHalfHearts;
                 OnHealthChanged?.Invoke(CurrentHalfHearts, maxHalfHearts);
+                RefillAbilityEnergy();
             }
 
             if (characterSwitcher == null) return;
 
             if (characterSwitcher.Luma != null)
             {
-                characterSwitcher.Luma.TeleportTo(_currentCheckpointPos + new Vector3(0.75f, 0.75f, 0f));
+                characterSwitcher.Luma.TeleportTo(_currentCheckpointPos + new Vector3(0.5f, 0.85f, 0f));
             }
             if (characterSwitcher.Nox != null)
             {
-                characterSwitcher.Nox.TeleportTo(_currentCheckpointPos + noxSpawnOffset + new Vector3(0f, 0.35f, 0f));
+                characterSwitcher.Nox.TeleportTo(_currentCheckpointPos + noxSpawnOffset + new Vector3(-0.2f, 1.45f, 0f));
             }
         }
 
@@ -124,7 +160,27 @@ namespace MatchstickAndInk
         {
             if (IsLevelCompleted) return;
             IsLevelCompleted = true;
+            RefillAbilityEnergy();
             OnLevelCompleted?.Invoke();
+        }
+
+        public void LoadNextLevel()
+        {
+            if (!string.IsNullOrEmpty(nextSceneName))
+            {
+                SceneManager.LoadScene(nextSceneName);
+                return;
+            }
+
+            int nextIndex = SceneManager.GetActiveScene().buildIndex + 1;
+            if (nextIndex < SceneManager.sceneCountInBuildSettings)
+            {
+                SceneManager.LoadScene(nextIndex);
+            }
+            else if (SceneManager.sceneCountInBuildSettings > 0)
+            {
+                SceneManager.LoadScene(0);
+            }
         }
     }
 }
