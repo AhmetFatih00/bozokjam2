@@ -26,6 +26,7 @@ namespace MatchstickAndInk
         private bool _mobileAbilityDown;
         private bool _mobileDashDown;
         private bool _mobileSwitchDown;
+        private bool _mobileResonanceDown;
 
         private bool _prevGamepadJumpHeld;
 
@@ -35,6 +36,7 @@ namespace MatchstickAndInk
         public bool AbilityPressed { get; private set; }
         public bool DashPressed { get; private set; }
         public bool SwitchPressed { get; private set; }
+        public bool ResonancePressed { get; private set; }
 
         private void Awake()
         {
@@ -61,10 +63,12 @@ namespace MatchstickAndInk
                 AbilityPressed = false;
                 DashPressed = false;
                 SwitchPressed = false;
+                ResonancePressed = false;
                 _mobileJumpDown = false;
                 _mobileAbilityDown = false;
                 _mobileDashDown = false;
                 _mobileSwitchDown = false;
+                _mobileResonanceDown = false;
                 return;
             }
 
@@ -74,6 +78,7 @@ namespace MatchstickAndInk
             bool abilityDown = _mobileAbilityDown;
             bool dashDown = _mobileDashDown;
             bool switchDown = _mobileSwitchDown;
+            bool resonanceDown = _mobileResonanceDown;
 
 #if ENABLE_INPUT_SYSTEM
             Keyboard kb = Keyboard.current;
@@ -95,6 +100,9 @@ namespace MatchstickAndInk
 
                 if (kb.tabKey.wasPressedThisFrame)
                     switchDown = true;
+
+                if (kb.rKey.wasPressedThisFrame)
+                    resonanceDown = true;
             }
 
             if (enableGamepad && Gamepad.current != null)
@@ -116,6 +124,7 @@ namespace MatchstickAndInk
                 if (gp.buttonWest.wasPressedThisFrame) abilityDown = true;
                 if (gp.buttonEast.wasPressedThisFrame) dashDown = true;
                 if (gp.buttonNorth.wasPressedThisFrame) switchDown = true;
+                if (gp.rightShoulder.wasPressedThisFrame || gp.leftShoulder.wasPressedThisFrame) resonanceDown = true;
             }
 #else
             moveX = Input.GetAxisRaw("Horizontal");
@@ -129,6 +138,8 @@ namespace MatchstickAndInk
                 dashDown = true;
             if (Input.GetKeyDown(KeyCode.Tab))
                 switchDown = true;
+            if (Input.GetKeyDown(KeyCode.R))
+                resonanceDown = true;
 #endif
 
             if (Mathf.Abs(_mobileHorizontal) > 0.05f)
@@ -140,6 +151,7 @@ namespace MatchstickAndInk
             AbilityPressed = abilityDown;
             DashPressed = dashDown;
             SwitchPressed = switchDown;
+            ResonancePressed = resonanceDown;
         }
 
         private void LateUpdate()
@@ -149,6 +161,7 @@ namespace MatchstickAndInk
             _mobileAbilityDown = false;
             _mobileDashDown = false;
             _mobileSwitchDown = false;
+            _mobileResonanceDown = false;
         }
 
         public void SetMobileMove(float direction)
@@ -166,5 +179,6 @@ namespace MatchstickAndInk
         public void TriggerMobileAbility() => _mobileAbilityDown = true;
         public void TriggerMobileDash() => _mobileDashDown = true;
         public void TriggerMobileSwitch() => _mobileSwitchDown = true;
+        public void TriggerMobileResonance() => _mobileResonanceDown = true;
     }
 }

@@ -31,11 +31,14 @@ namespace MatchstickAndInk
         [SerializeField] private Vector2 knockbackBias = new Vector2(-1f, 0.7f);
 
         private readonly Dictionary<CharacterBase, float> _lastHitTime = new Dictionary<CharacterBase, float>();
+        private Collider2D _col;
         private SpriteRenderer _sr;
         private Light2D _childLight;
         private Color _baseColor = Color.white;
+        private float _suppressedTimer;
 
         public HazardType Type => hazardType;
+        public bool IsSuppressed => _suppressedTimer > 0f;
 
         private void Reset()
         {
@@ -46,11 +49,29 @@ namespace MatchstickAndInk
 
         private void Awake()
         {
-            Collider2D col = GetComponent<Collider2D>();
-            if (col != null) col.isTrigger = true;
+            _col = GetComponent<Collider2D>();
+            if (_col != null) _col.isTrigger = true;
             _sr = GetComponent<SpriteRenderer>();
             if (_sr != null) _baseColor = _sr.color;
             _childLight = GetComponentInChildren<Light2D>();
+        }
+
+        public void SuppressTemporarily(float duration)
+        {
+            if (hazardType != HazardType.Moonbeam || duration <= 0f)
+                return;
+
+            bool newlySuppressed = _suppressedTimer <= 0f;
+            _suppressedTimer = Mathf.Max(_suppressedTimer, duration);
+            if (_col != null) _col.enabled = false;
+
+            if (newlySuppressed)
+            {
+                SwitchEnergyRing.Spawn(
+                    transform.position + Vector3.up * 0.7f,
+                    new Color(0.86f, 0.80f, 1.0f, 0.75f),
+                    0.22f, 1.25f, 0.36f, 0.12f);
+            }
         }
 
         public void Configure(HazardType type, bool hurtLuma, bool hurtNox, int damageHalf = 1, bool respawn = false)
@@ -86,6 +107,30 @@ namespace MatchstickAndInk
 
         private void Update()
         {
+            if (_suppressedTimer > 0f)
+            {
+                _suppressedTimer -= Time.deltaTime;
+                if (_col != null) _col.enabled = false;
+
+                float blink = _suppressedTimer < 0.75f ? 0.14f + 0.14f * Mathf.Abs(Mathf.Sin(Time.time * 18f)) : 0.14f;
+                if (_sr != null)
+                {
+                    _sr.color = new Color(0.70f, 0.76f, 0.90f, blink);
+                }
+                if (_childLight != null)
+                {
+                    _childLight.intensity = 0.08f;
+                }
+
+                if (_suppressedTimer <= 0f)
+                {
+                    _suppressedTimer = 0f;
+                    if (_col != null) _col.enabled = true;
+                    if (_sr != null) _sr.color = _baseColor;
+                }
+                return;
+            }
+
             if (hazardType != HazardType.Moonbeam) return;
 
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 3.2f);
@@ -113,7 +158,7 @@ namespace MatchstickAndInk
 
         private void TryHarmCharacter(Collider2D other)
         {
-            if (other == null) return;
+            if (IsSuppressed || other == null) return;
 
             CharacterBase character = other.GetComponent<CharacterBase>();
             if (character == null) character = other.GetComponentInParent<CharacterBase>();

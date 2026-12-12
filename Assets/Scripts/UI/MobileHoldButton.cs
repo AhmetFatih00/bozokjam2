@@ -15,7 +15,8 @@ namespace MatchstickAndInk
             Jump,
             Ability,
             Dash,
-            Switch
+            Switch,
+            Resonance
         }
 
         [SerializeField] private ButtonAction action = ButtonAction.Jump;
@@ -50,6 +51,9 @@ namespace MatchstickAndInk
                     break;
                 case ButtonAction.Switch:
                     GameInput.Instance.TriggerMobileSwitch();
+                    break;
+                case ButtonAction.Resonance:
+                    GameInput.Instance.TriggerMobileResonance();
                     break;
             }
         }

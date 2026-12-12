@@ -32,7 +32,7 @@ namespace MatchstickAndInk.EditorTools
         private const string Level1ScenePath = "Assets/Scenes/Level1_Tutorial.unity";
         private const string TmpFontAssetPath = "Assets/Fonts/MatchstickUI_SDF.asset";
         private const string SceneVersionKey = "MatchstickInk_Level1Version";
-        private const int CurrentSceneVersion = 21;
+        private const int CurrentSceneVersion = 23;
         private const string MainMenuVersionKey = "MatchstickInk_MainMenuVersion";
         private const int CurrentMainMenuVersion = 6;
 
@@ -91,6 +91,7 @@ namespace MatchstickAndInk.EditorTools
             public float FireflyScaleMult = 1.0f;
             public float FireflyAlphaMult = 1.0f;
             public float FireflyPulseMult = 1.0f;
+            public bool HasInkFloodChase = false;
             public LevelSegmentSpec[] Segments;
         }
 
@@ -115,6 +116,10 @@ namespace MatchstickAndInk.EditorTools
             public GameObject RuneGate;
             public GameObject LumaRuneSwitch;
             public GameObject NoxRuneSwitch;
+            public GameObject InkFloodWave;
+            public Sprite EclipseWaveSprite;
+            public GameObject BloomVfx;
+            public GameObject IgniteVfx;
             public Material TetherMat;
 
             // 16 New Watercolor Obstacle Prefabs
@@ -373,6 +378,10 @@ namespace MatchstickAndInk.EditorTools
                 RuneGate = CreateRuneGatePrefab(vfxMagic),
                 LumaRuneSwitch = CreateRuneSwitchPrefab("LumaRuneSwitch", SpiritRuneSwitch.SwitchSpirit.LumaBloom, vfxBloom),
                 NoxRuneSwitch = CreateRuneSwitchPrefab("NoxRuneSwitch", SpiritRuneSwitch.SwitchSpirit.NoxIgnite, vfxMagic),
+                InkFloodWave = CreateInkFloodPrefab(vfxInk),
+                EclipseWaveSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_EclipseWave.png"),
+                BloomVfx = vfxBloom,
+                IgniteVfx = vfxMagic,
                 TetherMat = CreateTetherMaterial(),
 
                 // Nox-destructible light wood / root / charred barriers (no contact damage to Luma)
@@ -717,16 +726,17 @@ namespace MatchstickAndInk.EditorTools
                         SegFlat(16f, Prop("IceCrystalSpikes", 5.0f), Prop("GrandMoonbeam", 11.2f))
                     }
                 },
-                // --- BİYOM 4 (Bölüm 10): Yıldızlı Gece Zirvesi (dramatik ay ışığı & parlak ateşböcekleri) ---
+                // --- BİYOM 4 (Bölüm 10): Yıldızlı Gece Zirvesi (Mürekkep Tufanı Kovalamacası!) ---
                 new LevelSpec
                 {
                     Number = 10,
                     SceneName = "Level10_MoonlitFinale",
                     DisplayName = "Işık ve Mürekkep Zirvesi",
                     BiomeName = "Yıldızlı Gece Zirvesi",
-                    IntroQuote = "Yıldızların altında son sınav: ışık yolu aydınlatır, mürekkep engelleri aşar.",
+                    IntroQuote = "Dev mürekkep tufanı yükseliyor! Luma ile köprüleri aç, Nox ile barikatları kır ve zirveye kaç!",
                     IntroDuration = 3.2f,
                     NextSceneName = "",
+                    HasInkFloodChase = true,
                     SkyColor = new Color(0.24f, 0.29f, 0.48f, 1f),
                     LightColor = new Color(0.68f, 0.76f, 0.98f, 1f),
                     LightIntensity = 0.68f,
@@ -741,14 +751,14 @@ namespace MatchstickAndInk.EditorTools
                     FireflyPulseMult = 1.30f,
                     Segments = new[]
                     {
-                        SegFlat(16f, Prop("DarkRootArch", 10.0f)),
-                        Seg(SegmentKind.BounceCanyon),
-                        Seg(SegmentKind.MovingLakeCrossing, Prop("Lantern", 1.8f)),
-                        Seg(SegmentKind.UpdraftSkyClimb),
-                        Seg(SegmentKind.MoonbeamGauntlet, Prop("Lantern", 2.0f)),
-                        Seg(SegmentKind.VerticalInkTower),
-                        Seg(SegmentKind.DualTierCoopPuzzle, Prop("Lantern", 2.0f)),
-                        SegFlat(16f, Prop("IceCrystalSpikes", 5.2f), Prop("GrandMoonbeam", 11.0f))
+                        SegFlat(16f, Prop("PaleWoodBarricade", 9.5f), Prop("DarkBrambles", 13.5f)),
+                        Seg(SegmentKind.FloraBridgeGap, Prop("Lantern", 1.8f)),
+                        Seg(SegmentKind.BounceCanyon, Prop("PaleWoodBarricade", 12.2f)),
+                        Seg(SegmentKind.DoubleBridgeLake, Prop("Lantern", 1.8f)),
+                        Seg(SegmentKind.UpdraftSkyClimb, Prop("DarkBrambles", 18.2f)),
+                        Seg(SegmentKind.VerticalInkTower, Prop("Lantern", 1.8f)),
+                        Seg(SegmentKind.DualTierCoopPuzzle, Prop("Lantern", 1.8f)),
+                        SegFlat(14f, Prop("DarkSpikeRock", 4.5f), Prop("IceCrystalSpikes", 8.8f))
                     }
                 }
             };
@@ -808,6 +818,7 @@ namespace MatchstickAndInk.EditorTools
             GameManager gameManager = managersGo.AddComponent<GameManager>();
             managersGo.AddComponent<GameFeelController>();
             CharacterSwitcher switcher = managersGo.AddComponent<CharacterSwitcher>();
+            ResonanceEclipseController eclipseCtrl = managersGo.AddComponent<ResonanceEclipseController>();
 
             GameObject tetherGo = new GameObject("ResonantTether");
             tetherGo.transform.SetParent(managersGo.transform);
@@ -847,6 +858,10 @@ namespace MatchstickAndInk.EditorTools
 
             SetField(tether, "characterSwitcher", switcher);
             SetField(camFollow, "characterSwitcher", switcher);
+            SetField(eclipseCtrl, "characterSwitcher", switcher);
+            SetField(eclipseCtrl, "eclipseWaveSprite", bundle.EclipseWaveSprite);
+            SetField(eclipseCtrl, "bloomVfxPrefab", bundle.BloomVfx);
+            SetField(eclipseCtrl, "igniteVfxPrefab", bundle.IgniteVfx);
 
             // --- ENVIRONMENT & INTERACTABLES ---
             GameObject envRoot = new GameObject($"--- ENVIRONMENT (LEVEL {spec.Number}) ---");
@@ -1399,6 +1414,13 @@ namespace MatchstickAndInk.EditorTools
             fallCol.isTrigger = true;
             fallCol.size = new Vector2(levelSpan + 8f, 2f);
             fallCatch.AddComponent<FallRespawnBoundary>();
+
+            if (spec.HasInkFloodChase && bundle.InkFloodWave != null)
+            {
+                GameObject floodGo = (GameObject)PrefabUtility.InstantiatePrefab(bundle.InkFloodWave, interactRoot.transform);
+                floodGo.name = "InkFloodWave";
+                floodGo.transform.position = new Vector3(-16.5f, startY + 2.5f, 0f);
+            }
 
             SetField(camFollow, "minBounds", new Vector2(-12.0f, minElevation - 3.2f));
             SetField(camFollow, "maxBounds", new Vector2(curX + 8.0f, maxElevation + 10.5f));
@@ -2339,6 +2361,55 @@ namespace MatchstickAndInk.EditorTools
             return prefab;
         }
 
+        private static GameObject CreateInkFloodPrefab(GameObject splashVfx)
+        {
+            Sprite wallSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_InkFloodWall.png");
+
+            GameObject go = new GameObject("InkFloodWave");
+            BoxCollider2D col = go.AddComponent<BoxCollider2D>();
+            col.isTrigger = true;
+            col.size = new Vector2(16.0f, 34.0f);
+            col.offset = new Vector2(-7.8f, 0f);
+
+            GameObject mainGo = new GameObject("WaveFrontPrimary");
+            mainGo.transform.SetParent(go.transform, false);
+            mainGo.transform.localPosition = new Vector3(-2.4f, 0f, 0f);
+            mainGo.transform.localScale = new Vector3(5.6f, 4.4f, 1f);
+            SpriteRenderer mainSr = mainGo.AddComponent<SpriteRenderer>();
+            mainSr.sprite = wallSprite;
+            mainSr.color = new Color(0.95f, 0.94f, 1.0f, 0.97f);
+            mainSr.sortingOrder = 12;
+
+            GameObject crestGo = new GameObject("WaveFrontCrest");
+            crestGo.transform.SetParent(go.transform, false);
+            crestGo.transform.localPosition = new Vector3(-2.05f, 0.6f, 0f);
+            crestGo.transform.localScale = new Vector3(5.6f, 4.4f, 1f);
+            SpriteRenderer crestSr = crestGo.AddComponent<SpriteRenderer>();
+            crestSr.sprite = wallSprite;
+            crestSr.color = new Color(0.84f, 0.72f, 1.0f, 0.58f);
+            crestSr.sortingOrder = 13;
+
+            GameObject lightGo = new GameObject("WaveFrontLight");
+            lightGo.transform.SetParent(go.transform, false);
+            lightGo.transform.localPosition = new Vector3(0.4f, 0f, 0f);
+            Light2D light2d = lightGo.AddComponent<Light2D>();
+            light2d.lightType = Light2D.LightType.Point;
+            light2d.color = new Color(0.58f, 0.42f, 1.0f, 1f);
+            light2d.intensity = 1.6f;
+            light2d.pointLightOuterRadius = 8.5f;
+
+            InkFloodWave flood = go.AddComponent<InkFloodWave>();
+            SetField(flood, "primaryWaveVisual", mainGo.transform);
+            SetField(flood, "crestWaveVisual", crestGo.transform);
+            SetField(flood, "waveLight", light2d);
+            SetField(flood, "splashVfxPrefab", splashVfx);
+
+            string path = $"{PrefabsRoot}/InkFloodWave.prefab";
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
+            Object.DestroyImmediate(go);
+            return prefab;
+        }
+
         private static GameObject CreateNextLevelPortalPrefab()
         {
             Sprite arrowSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Props/Prop_NextLevelArrow.png");
@@ -2602,6 +2673,32 @@ namespace MatchstickAndInk.EditorTools
             SetField(ui, "characterSwitcher", switcher);
             SetField(ui, "tetherController", tether);
 
+            // Screen-wide Resonance Eclipse gold-violet tint & Left-edge Ink Flood warning mist
+            GameObject eclipseTintGo = new GameObject("EclipseScreenOverlay");
+            eclipseTintGo.transform.SetParent(canvasGo.transform, false);
+            RectTransform ecRt = eclipseTintGo.AddComponent<RectTransform>();
+            ecRt.anchorMin = Vector2.zero;
+            ecRt.anchorMax = Vector2.one;
+            ecRt.offsetMin = ecRt.offsetMax = Vector2.zero;
+            Image ecImg = eclipseTintGo.AddComponent<Image>();
+            ecImg.color = new Color(0.92f, 0.74f, 1.0f, 0f);
+            ecImg.raycastTarget = false;
+            SetField(ui, "eclipseScreenOverlay", ecImg);
+
+            GameObject floodWarnGo = new GameObject("InkFloodWarningOverlay");
+            floodWarnGo.transform.SetParent(canvasGo.transform, false);
+            RectTransform fwRt = floodWarnGo.AddComponent<RectTransform>();
+            fwRt.anchorMin = new Vector2(0f, 0f);
+            fwRt.anchorMax = new Vector2(0f, 1f);
+            fwRt.pivot = new Vector2(0f, 0.5f);
+            fwRt.anchoredPosition = Vector2.zero;
+            fwRt.sizeDelta = new Vector2(300f, 0f);
+            Image fwImg = floodWarnGo.AddComponent<Image>();
+            fwImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_InkFloodWall.png");
+            fwImg.color = new Color(0.55f, 0.42f, 0.96f, 0f);
+            fwImg.raycastTarget = false;
+            SetField(ui, "inkFloodWarningOverlay", fwImg);
+
             Sprite heartFull = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/UI_Heart_Full.png");
             Sprite heartHalf = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/UI_Heart_Half.png");
             Sprite heartEmpty = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/UI_Heart_Empty.png");
@@ -2730,6 +2827,88 @@ namespace MatchstickAndInk.EditorTools
             fillImg.fillMethod = Image.FillMethod.Horizontal;
             fillImg.fillAmount = 1f;
             SetField(ui, "tetherFillImage", fillImg);
+
+            GameObject readyGo = new GameObject("TetherReadyHintText");
+            readyGo.transform.SetParent(tbFrame.transform, false);
+            RectTransform readyRt = readyGo.AddComponent<RectTransform>();
+            readyRt.anchorMin = readyRt.anchorMax = new Vector2(0.5f, 0f);
+            readyRt.pivot = new Vector2(0.5f, 1f);
+            readyRt.anchoredPosition = new Vector2(12f, -2f);
+            readyRt.sizeDelta = new Vector2(320f, 26f);
+            TMP_Text readyTxt = CreateUiText(readyGo, uiFont, "[R] TUTULMA HAZIR!", 15, TextAlignmentOptions.Center,
+                new Color(1.0f, 0.92f, 0.58f, 1f), FontStyles.Bold, 0f, false);
+            SetField(ui, "tetherReadyHintText", readyTxt);
+
+            if (spec.HasInkFloodChase)
+            {
+                GameObject floodBar = new GameObject("InkFloodBar_Frame");
+                floodBar.transform.SetParent(canvasGo.transform, false);
+                RectTransform fbRt = floodBar.AddComponent<RectTransform>();
+                fbRt.anchorMin = fbRt.anchorMax = new Vector2(0.5f, 0f);
+                fbRt.pivot = new Vector2(0.5f, 0f);
+                fbRt.anchoredPosition = new Vector2(0f, 22f);
+                fbRt.sizeDelta = new Vector2(440f, 68f);
+                Image fbFrameImg = floodBar.AddComponent<Image>();
+                fbFrameImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/UI_TetherBar_Frame.png");
+                fbFrameImg.color = Color.white;
+                fbFrameImg.raycastTarget = false;
+
+                GameObject fbFill = new GameObject("InkFloodBar_Fill");
+                fbFill.transform.SetParent(floodBar.transform, false);
+                RectTransform fbFillRt = fbFill.AddComponent<RectTransform>();
+                fbFillRt.anchorMin = new Vector2(0.12f, 0.28f);
+                fbFillRt.anchorMax = new Vector2(0.96f, 0.72f);
+                fbFillRt.offsetMin = fbFillRt.offsetMax = Vector2.zero;
+                Image fbFillImg = fbFill.AddComponent<Image>();
+                fbFillImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/UI_TetherBar_Fill.png");
+                fbFillImg.type = Image.Type.Filled;
+                fbFillImg.fillMethod = Image.FillMethod.Horizontal;
+                fbFillImg.fillAmount = 0f;
+                fbFillImg.raycastTarget = false;
+
+                GameObject fbIcon = new GameObject("FloodWaveIcon");
+                fbIcon.transform.SetParent(floodBar.transform, false);
+                RectTransform fbIconRt = fbIcon.AddComponent<RectTransform>();
+                fbIconRt.anchorMin = fbIconRt.anchorMax = new Vector2(0.055f, 0.5f);
+                fbIconRt.pivot = new Vector2(0.5f, 0.5f);
+                fbIconRt.anchoredPosition = Vector2.zero;
+                fbIconRt.sizeDelta = new Vector2(32f, 32f);
+                Image fbIconImg = fbIcon.AddComponent<Image>();
+                fbIconImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_InkSplash.png");
+                fbIconImg.preserveAspect = true;
+                fbIconImg.color = new Color(0.86f, 0.76f, 1.0f, 0.96f);
+                fbIconImg.raycastTarget = false;
+
+                GameObject fbPlaque = new GameObject("InkFloodBar_LabelPlaque");
+                fbPlaque.transform.SetParent(floodBar.transform, false);
+                RectTransform fbPlaqueRt = fbPlaque.AddComponent<RectTransform>();
+                fbPlaqueRt.anchorMin = fbPlaqueRt.anchorMax = new Vector2(0.5f, 0f);
+                fbPlaqueRt.pivot = new Vector2(0.5f, 0f);
+                fbPlaqueRt.anchoredPosition = new Vector2(12f, 62f);
+                fbPlaqueRt.sizeDelta = new Vector2(336f, 34f);
+                Image fbPlaqueImg = fbPlaque.AddComponent<Image>();
+                fbPlaqueImg.sprite = btnDarkInkSp;
+                fbPlaqueImg.color = new Color(0.96f, 0.92f, 1f, 0.92f);
+                fbPlaqueImg.raycastTarget = false;
+
+                GameObject fbTxtGo = new GameObject("InkFloodBar_LabelText");
+                fbTxtGo.transform.SetParent(fbPlaque.transform, false);
+                RectTransform fbTxtRt = fbTxtGo.AddComponent<RectTransform>();
+                fbTxtRt.anchorMin = Vector2.zero;
+                fbTxtRt.anchorMax = Vector2.one;
+                fbTxtRt.offsetMin = new Vector2(14f, 2f);
+                fbTxtRt.offsetMax = new Vector2(-14f, -2f);
+                TMP_Text fbTxt = CreateUiText(fbTxtGo, uiFont, "MÜREKKEP DALGASI  ·  UZAK", 14,
+                    TextAlignmentOptions.Center, new Color(0.95f, 0.92f, 1.0f, 1f), FontStyles.Bold, 0f, false);
+                fbTxt.enableAutoSizing = true;
+                fbTxt.fontSizeMin = 11f;
+                fbTxt.fontSizeMax = 14f;
+
+                SetField(ui, "inkFloodBarRoot", floodBar);
+                SetField(ui, "inkFloodBarFillImage", fbFillImg);
+                SetField(ui, "inkFloodBarFrameImage", fbFrameImg);
+                SetField(ui, "inkFloodBarLabelText", fbTxt);
+            }
 
             Button pauseToggle = CreateHandLetteredTopRightButton(canvasGo.transform, "OpenPauseBtn", hudMenuBtnSp, new Vector2(-344f, -18f), new Vector2(144f, 54f));
             SetField(ui, "openPauseButton", pauseToggle);
@@ -3467,8 +3646,9 @@ namespace MatchstickAndInk.EditorTools
                 "<b><color=#FFE078>GENEL KONTROLLER</color></b>\n" +
                 "• <b><color=#FFE078>[A / D]</color></b> veya <b><color=#FFE078>[Ok Tuşları]</color></b> : Sola / Sağa hareket et\n" +
                 "• <b><color=#FFE078>[Space / W]</color></b> : Zıpla  (Luma ile havada basılı tutunca yavaşça süzülür)\n" +
-                "• <b><color=#FFE078>[Tab]</color></b> : Karakter değiştir (Luma <-> Nox)     |     <b><color=#FFE078>[H]</color></b> : Bu Rehberi Aç / Kapat",
-                22, TextAlignmentOptions.MidlineLeft, Color.white, FontStyles.Normal, 6f, true);
+                "• <b><color=#FFE078>[R]</color></b> : Tutulma / Rezonans Patlaması (Bar tam doluyken dikenleri kırar, ay/buz tehlikelerini 3sn söndürür)\n" +
+                "• <b><color=#FFE078>[Tab]</color></b> : Karakter değiştir (Luma <-> Nox)   |   <b><color=#FFE078>[H]</color></b> : Rehber   |   <b><color=#FFE078>[F5]</color></b> : Hızlı Yeniden Başlat",
+                21, TextAlignmentOptions.MidlineLeft, Color.white, FontStyles.Normal, 4f, true);
 
             // Character Cards Top-Anchored at -300 (clean 20px gap below -280, ends at -810)
             CreateCharacterGuideCard(card.transform, uiFont, lumaPortrait,
@@ -3706,6 +3886,7 @@ namespace MatchstickAndInk.EditorTools
             CreateTouchActionBtn(panel.transform, font, "AbilityBtn", "YETENEK", btnSp, new Vector2(-285f, 115f), new Vector2(110f, 110f), MobileHoldButton.ButtonAction.Ability, 0.9f, new Vector2(1f, 0f));
             CreateTouchActionBtn(panel.transform, font, "DashBtn", "DASH", btnSp, new Vector2(-240f, 240f), new Vector2(100f, 100f), MobileHoldButton.ButtonAction.Dash, 0.9f, new Vector2(1f, 0f));
             CreateTouchActionBtn(panel.transform, font, "SwitchBtn", "DEGISTIR", btnSp, new Vector2(-115f, 265f), new Vector2(100f, 100f), MobileHoldButton.ButtonAction.Switch, 0.9f, new Vector2(1f, 0f));
+            CreateTouchActionBtn(panel.transform, font, "ResonanceBtn", "TUTULMA", btnSp, new Vector2(-385f, 185f), new Vector2(108f, 108f), MobileHoldButton.ButtonAction.Resonance, 0.92f, new Vector2(1f, 0f));
 
             return panel;
         }

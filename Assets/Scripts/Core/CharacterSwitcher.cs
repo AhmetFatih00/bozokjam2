@@ -43,6 +43,9 @@ namespace MatchstickAndInk
 
         private void Update()
         {
+            if (ActiveCharacter != null && ActiveCharacter.IsEclipseLocked)
+                return;
+
             if (GameInput.Instance != null && GameInput.Instance.SwitchPressed)
             {
                 SwitchCharacter();

@@ -80,6 +80,7 @@ namespace MatchstickAndInk
         public bool IsCompanionGliding { get; private set; }
         public bool IsGrounded { get; private set; }
         public bool IsJumpSuppressed => _jumpSuppressTimer > 0f;
+        public bool IsEclipseLocked { get; private set; }
         public bool IsFacingRight { get; protected set; } = true;
         public Rigidbody2D Body => Rb;
 
@@ -158,6 +159,11 @@ namespace MatchstickAndInk
         {
             _currentPlatform = null;
             _jumpSuppressTimer = 0f;
+            if (IsEclipseLocked)
+            {
+                IsEclipseLocked = false;
+                ExternalControlLockTimer = 0f;
+            }
             Rb.linearVelocity = Vector2.zero;
             transform.position = position;
             _visualScale = Vector2.one;
@@ -190,6 +196,46 @@ namespace MatchstickAndInk
             {
                 GameManager.Instance.TakeDamage(halfHearts);
             }
+        }
+
+        public void SetEclipseLock(bool locked)
+        {
+            IsEclipseLocked = locked;
+            _currentPlatform = null;
+            if (locked)
+            {
+                MoveInput = 0f;
+                JumpBufferTimer = 0f;
+                ExternalControlLockTimer = 999f;
+                InvulnerableTimer = Mathf.Max(InvulnerableTimer, 1.5f);
+                if (Rb != null)
+                {
+                    Rb.gravityScale = 0f;
+                    Rb.linearVelocity = Vector2.zero;
+                }
+                if (Col != null) Col.isTrigger = true;
+            }
+            else
+            {
+                ExternalControlLockTimer = 0f;
+                InvulnerableTimer = Mathf.Max(InvulnerableTimer, 0.65f);
+                if (Rb != null)
+                {
+                    Rb.gravityScale = IsCompanionGliding ? 0f : DefaultGravityScale;
+                    Rb.linearVelocity = Vector2.zero;
+                }
+                if (Col != null) Col.isTrigger = IsCompanionGliding;
+                ImpulseVisualScale(new Vector2(1.12f, 1.12f));
+            }
+        }
+
+        public void TriggerEclipseActionPose(float duration = 0.6f)
+        {
+            if (SheetAnimator != null)
+            {
+                SheetAnimator.PlayActionOnce(duration);
+            }
+            ImpulseVisualScale(new Vector2(1.22f, 1.22f));
         }
 
         protected void ImpulseVisualScale(Vector2 scale)
@@ -225,7 +271,7 @@ namespace MatchstickAndInk
             if (ExternalControlLockTimer > 0f)
                 ExternalControlLockTimer -= Time.deltaTime;
 
-            if (IsControlActive && GameInput.Instance != null)
+            if (IsControlActive && !IsEclipseLocked && GameInput.Instance != null)
             {
                 MoveInput = GameInput.Instance.Horizontal;
 
@@ -255,6 +301,12 @@ namespace MatchstickAndInk
 
         protected virtual void FixedUpdate()
         {
+            if (IsEclipseLocked)
+            {
+                if (Rb != null) Rb.linearVelocity = Vector2.zero;
+                return;
+            }
+
             if (IsControlActive)
             {
                 HandleActiveFixedUpdate();
