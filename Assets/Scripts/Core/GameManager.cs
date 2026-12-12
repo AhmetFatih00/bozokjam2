@@ -30,6 +30,9 @@ namespace MatchstickAndInk
         [SerializeField] private int levelNumber = 1;
         [SerializeField] private int totalLevels = 10;
         [SerializeField] private string levelDisplayName = "Uyanış Çayırı";
+        [SerializeField] private string biomeDisplayName = "Serin Sabah Sisi";
+        [SerializeField] private string levelIntroQuote = "";
+        [SerializeField] private float levelIntroDuration = 2.4f;
         [SerializeField] private string nextSceneName = "";
         [SerializeField] private int totalSparksInLevel = 3;
 
@@ -49,6 +52,9 @@ namespace MatchstickAndInk
         public int LevelNumber => levelNumber;
         public int TotalLevels => totalLevels;
         public string LevelDisplayName => levelDisplayName;
+        public string BiomeDisplayName => biomeDisplayName;
+        public string LevelIntroQuote => levelIntroQuote;
+        public float LevelIntroDuration => levelIntroDuration;
         public string NextSceneName => nextSceneName;
         public bool HasNextLevel => !string.IsNullOrEmpty(nextSceneName);
         public bool IsLevelCompleted { get; private set; }

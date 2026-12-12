@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -80,6 +82,13 @@ namespace MatchstickAndInk
         [SerializeField] private Button closeGuideButton;
         [SerializeField] private bool showGuideOnStartIfDirectLevel1;
 
+        [Header("Level Intro Card")]
+        [SerializeField] private CanvasGroup levelIntroCanvasGroup;
+        [SerializeField] private RectTransform levelIntroCardTransform;
+        [SerializeField] private TMP_Text levelIntroEyebrowText;
+        [SerializeField] private TMP_Text levelIntroTitleText;
+        [SerializeField] private TMP_Text levelIntroQuoteText;
+
         private bool _mobileVisible;
         private bool _guideVisible;
         private bool _pauseVisible;
@@ -117,6 +126,13 @@ namespace MatchstickAndInk
             if (guidePanel != null)
             {
                 guidePanel.SetActive(false);
+            }
+            if (levelIntroCanvasGroup != null)
+            {
+                levelIntroCanvasGroup.alpha = 0f;
+                levelIntroCanvasGroup.blocksRaycasts = false;
+                levelIntroCanvasGroup.interactable = false;
+                levelIntroCanvasGroup.gameObject.SetActive(false);
             }
             if (tetherFillImage != null)
             {
@@ -270,6 +286,29 @@ namespace MatchstickAndInk
                 if (levelTitleText != null)
                 {
                     levelTitleText.text = $"BÖLÜM {GameManager.Instance.LevelNumber}/{GameManager.Instance.TotalLevels}  —  {GameManager.Instance.LevelDisplayName}";
+                }
+
+                if (levelIntroCanvasGroup != null)
+                {
+                    if (levelIntroEyebrowText != null)
+                    {
+                        string biomeUpper = string.IsNullOrEmpty(GameManager.Instance.BiomeDisplayName)
+                            ? string.Empty
+                            : GameManager.Instance.BiomeDisplayName.ToUpper(CultureInfo.GetCultureInfo("tr-TR"));
+                        levelIntroEyebrowText.text = string.IsNullOrEmpty(biomeUpper)
+                            ? $"BÖLÜM {GameManager.Instance.LevelNumber} / {GameManager.Instance.TotalLevels}"
+                            : $"BÖLÜM {GameManager.Instance.LevelNumber}  ·  {biomeUpper}";
+                    }
+                    if (levelIntroTitleText != null)
+                    {
+                        levelIntroTitleText.text = GameManager.Instance.LevelDisplayName;
+                    }
+                    if (levelIntroQuoteText != null)
+                    {
+                        levelIntroQuoteText.text = GameManager.Instance.LevelIntroQuote;
+                    }
+
+                    StartCoroutine(PlayLevelIntroCardRoutine(GameManager.Instance.LevelIntroDuration));
                 }
             }
             if (characterSwitcher != null && characterSwitcher.ActiveCharacter != null)
@@ -672,6 +711,77 @@ namespace MatchstickAndInk
             }
 
             SyncAudioUiFromPlayer();
+        }
+
+        private IEnumerator PlayLevelIntroCardRoutine(float holdDuration)
+        {
+            while (IsPaused)
+                yield return null;
+
+            if (levelIntroCanvasGroup == null)
+                yield break;
+
+            GameObject cardGo = levelIntroCanvasGroup.gameObject;
+            cardGo.SetActive(true);
+            levelIntroCanvasGroup.alpha = 0f;
+
+            RectTransform cardRt = levelIntroCardTransform != null
+                ? levelIntroCardTransform
+                : levelIntroCanvasGroup.GetComponent<RectTransform>();
+            Vector2 basePos = cardRt != null ? cardRt.anchoredPosition : Vector2.zero;
+
+            const float fadeInDur = 0.45f;
+            float elapsed = 0f;
+            while (elapsed < fadeInDur)
+            {
+                if (!IsPaused) elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / fadeInDur));
+                levelIntroCanvasGroup.alpha = t;
+                if (cardRt != null)
+                {
+                    cardRt.anchoredPosition = basePos + new Vector2(0f, Mathf.Lerp(-18f, 0f, t));
+                    float sc = Mathf.Lerp(0.95f, 1f, t);
+                    cardRt.localScale = new Vector3(sc, sc, 1f);
+                }
+                yield return null;
+            }
+
+            levelIntroCanvasGroup.alpha = 1f;
+            if (cardRt != null)
+            {
+                cardRt.anchoredPosition = basePos;
+                cardRt.localScale = Vector3.one;
+            }
+
+            float hold = Mathf.Max(1.6f, holdDuration);
+            elapsed = 0f;
+            while (elapsed < hold)
+            {
+                if (!IsPaused) elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            const float fadeOutDur = 0.55f;
+            elapsed = 0f;
+            while (elapsed < fadeOutDur)
+            {
+                if (!IsPaused) elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / fadeOutDur));
+                levelIntroCanvasGroup.alpha = 1f - t;
+                if (cardRt != null)
+                {
+                    cardRt.anchoredPosition = basePos + new Vector2(0f, Mathf.Lerp(0f, 12f, t));
+                }
+                yield return null;
+            }
+
+            levelIntroCanvasGroup.alpha = 0f;
+            if (cardRt != null)
+            {
+                cardRt.anchoredPosition = basePos;
+                cardRt.localScale = Vector3.one;
+            }
+            cardGo.SetActive(false);
         }
 
         private void HandleHotkeys()

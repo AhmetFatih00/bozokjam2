@@ -32,7 +32,7 @@ namespace MatchstickAndInk.EditorTools
         private const string Level1ScenePath = "Assets/Scenes/Level1_Tutorial.unity";
         private const string TmpFontAssetPath = "Assets/Fonts/MatchstickUI_SDF.asset";
         private const string SceneVersionKey = "MatchstickInk_Level1Version";
-        private const int CurrentSceneVersion = 20;
+        private const int CurrentSceneVersion = 21;
         private const string MainMenuVersionKey = "MatchstickInk_MainMenuVersion";
         private const int CurrentMainMenuVersion = 6;
 
@@ -74,6 +74,9 @@ namespace MatchstickAndInk.EditorTools
             public int Number;
             public string SceneName;
             public string DisplayName;
+            public string BiomeName = "Serin Sabah Sisi";
+            public string IntroQuote = "";
+            public float IntroDuration = 2.5f;
             public string NextSceneName;
             public float StartElevation;
             public Color SkyColor;
@@ -82,6 +85,12 @@ namespace MatchstickAndInk.EditorTools
             public Color MountainTint = Color.white;
             public Color ForestTint = Color.white;
             public Color MistTint = new Color(1f, 1f, 1f, 0.55f);
+            public int FireflyCount = 24;
+            public Color FireflyPrimaryColor = new Color(1.0f, 0.90f, 0.58f, 1f);
+            public Color FireflySecondaryColor = new Color(0.66f, 0.94f, 1f, 1f);
+            public float FireflyScaleMult = 1.0f;
+            public float FireflyAlphaMult = 1.0f;
+            public float FireflyPulseMult = 1.0f;
             public LevelSegmentSpec[] Segments;
         }
 
@@ -447,18 +456,25 @@ namespace MatchstickAndInk.EditorTools
         {
             return new[]
             {
+                // --- BİYOM 1 (Bölüm 1–3): Serin Sabah Sisi (buz mavisi & adaçayı yeşili) ---
                 new LevelSpec
                 {
                     Number = 1,
                     SceneName = "Level1_Tutorial",
                     DisplayName = "Uyanış Çayırı",
+                    BiomeName = "Serin Sabah Sisi",
+                    IntroQuote = "Karanlık ormanda kopmayan tek şey, ışıkla mürekkebin bağıydı. [Tab] ile iki ruhu yönet, yolu birlikte aç.",
+                    IntroDuration = 3.8f,
                     NextSceneName = "Level2_WhisperingBrook",
-                    SkyColor = new Color(0.84f, 0.89f, 0.95f, 1f),
-                    LightColor = new Color(0.94f, 0.97f, 1.0f, 1f),
-                    LightIntensity = 0.95f,
-                    MountainTint = Color.white,
-                    ForestTint = Color.white,
-                    MistTint = new Color(1f, 1f, 1f, 0.55f),
+                    SkyColor = new Color(0.82f, 0.90f, 0.95f, 1f),
+                    LightColor = new Color(0.92f, 0.97f, 0.99f, 1f),
+                    LightIntensity = 0.97f,
+                    MountainTint = new Color(0.90f, 0.96f, 1.00f, 1f),
+                    ForestTint = new Color(0.86f, 0.96f, 0.91f, 1f),
+                    MistTint = new Color(0.90f, 0.98f, 0.97f, 0.54f),
+                    FireflyCount = 24,
+                    FireflyPrimaryColor = new Color(0.74f, 0.95f, 1.00f, 1f),
+                    FireflySecondaryColor = new Color(0.76f, 0.96f, 0.80f, 1f),
                     Segments = new[]
                     {
                         SegFlat(16f, Prop("PaleWoodBarricade", 12.8f)),
@@ -473,13 +489,19 @@ namespace MatchstickAndInk.EditorTools
                     Number = 2,
                     SceneName = "Level2_WhisperingBrook",
                     DisplayName = "Fısıltılı İkiz Göl",
+                    BiomeName = "Serin Sabah Sisi",
+                    IntroQuote = "Suyun üstünde süzülen ışık, kıyıdaki mürekkebe köprü kurar.",
+                    IntroDuration = 2.5f,
                     NextSceneName = "Level3_BrambleHollow",
-                    SkyColor = new Color(0.79f, 0.91f, 0.94f, 1f),
-                    LightColor = new Color(0.90f, 0.98f, 0.99f, 1f),
+                    SkyColor = new Color(0.78f, 0.90f, 0.94f, 1f),
+                    LightColor = new Color(0.90f, 0.98f, 0.98f, 1f),
                     LightIntensity = 0.95f,
-                    MountainTint = new Color(0.90f, 0.98f, 0.98f, 1f),
-                    ForestTint = new Color(0.86f, 0.98f, 0.94f, 1f),
-                    MistTint = new Color(0.85f, 0.98f, 1f, 0.50f),
+                    MountainTint = new Color(0.86f, 0.95f, 0.98f, 1f),
+                    ForestTint = new Color(0.82f, 0.95f, 0.88f, 1f),
+                    MistTint = new Color(0.86f, 0.98f, 0.96f, 0.52f),
+                    FireflyCount = 26,
+                    FireflyPrimaryColor = new Color(0.72f, 0.94f, 1.00f, 1f),
+                    FireflySecondaryColor = new Color(0.78f, 0.96f, 0.82f, 1f),
                     Segments = new[]
                     {
                         SegFlat(16f, Prop("BirchLogBarrier", 12.0f)),
@@ -494,14 +516,20 @@ namespace MatchstickAndInk.EditorTools
                     Number = 3,
                     SceneName = "Level3_BrambleHollow",
                     DisplayName = "Dikenli Kanyon",
+                    BiomeName = "Serin Sabah Sisi",
+                    IntroQuote = "Keskin dikenler ışığı yaralar; ama mürekkebin ateşi yol açar.",
+                    IntroDuration = 2.5f,
                     NextSceneName = "Level4_TwinBridges",
                     StartElevation = 2.2f,
-                    SkyColor = new Color(0.78f, 0.82f, 0.91f, 1f),
-                    LightColor = new Color(0.90f, 0.92f, 1.0f, 1f),
-                    LightIntensity = 0.92f,
-                    MountainTint = new Color(0.92f, 0.88f, 0.98f, 1f),
-                    ForestTint = new Color(0.84f, 0.86f, 0.96f, 1f),
-                    MistTint = new Color(0.88f, 0.85f, 1f, 0.58f),
+                    SkyColor = new Color(0.76f, 0.88f, 0.91f, 1f),
+                    LightColor = new Color(0.90f, 0.96f, 0.96f, 1f),
+                    LightIntensity = 0.94f,
+                    MountainTint = new Color(0.84f, 0.93f, 0.96f, 1f),
+                    ForestTint = new Color(0.78f, 0.90f, 0.84f, 1f),
+                    MistTint = new Color(0.84f, 0.95f, 0.92f, 0.55f),
+                    FireflyCount = 26,
+                    FireflyPrimaryColor = new Color(0.74f, 0.94f, 0.98f, 1f),
+                    FireflySecondaryColor = new Color(0.82f, 0.96f, 0.84f, 1f),
                     Segments = new[]
                     {
                         SegFlat(16f, Prop("DarkRootArch", 10.5f)),
@@ -511,18 +539,27 @@ namespace MatchstickAndInk.EditorTools
                         SegFlat(16f, Prop("DarkSpikeRock", 4.8f), Prop("SoftMoonbeam", 11.2f))
                     }
                 },
+                // --- BİYOM 2 (Bölüm 4–6): Ay Işığı Tapınağı (lavanta & gümüş mavi) ---
                 new LevelSpec
                 {
                     Number = 4,
                     SceneName = "Level4_TwinBridges",
                     DisplayName = "Rüzgarlı Gökyüzü Köprüleri",
+                    BiomeName = "Ay Işığı Tapınağı",
+                    IntroQuote = "Yükselen rüzgârda Luma süzülür, gökyüzündeki mühürleri uyandırır.",
+                    IntroDuration = 2.5f,
                     NextSceneName = "Level5_InkstoneSteps",
-                    SkyColor = new Color(0.92f, 0.88f, 0.84f, 1f),
-                    LightColor = new Color(1.0f, 0.95f, 0.90f, 1f),
-                    LightIntensity = 0.96f,
-                    MountainTint = new Color(1.0f, 0.93f, 0.88f, 1f),
-                    ForestTint = new Color(0.98f, 0.92f, 0.86f, 1f),
-                    MistTint = new Color(1.0f, 0.94f, 0.86f, 0.48f),
+                    SkyColor = new Color(0.74f, 0.77f, 0.92f, 1f),
+                    LightColor = new Color(0.84f, 0.86f, 1.00f, 1f),
+                    LightIntensity = 0.86f,
+                    MountainTint = new Color(0.82f, 0.83f, 0.99f, 1f),
+                    ForestTint = new Color(0.74f, 0.78f, 0.95f, 1f),
+                    MistTint = new Color(0.84f, 0.84f, 1.00f, 0.56f),
+                    FireflyCount = 30,
+                    FireflyPrimaryColor = new Color(0.84f, 0.82f, 1.00f, 1f),
+                    FireflySecondaryColor = new Color(0.72f, 0.92f, 1.00f, 1f),
+                    FireflyScaleMult = 1.06f,
+                    FireflyAlphaMult = 1.08f,
                     Segments = new[]
                     {
                         SegFlat(16f, Prop("BrokenMarblePillar", 9.5f), Prop("PaleWoodBarricade", 13.5f)),
@@ -537,13 +574,21 @@ namespace MatchstickAndInk.EditorTools
                     Number = 5,
                     SceneName = "Level5_InkstoneSteps",
                     DisplayName = "Mürekkep Kuleleri",
+                    BiomeName = "Ay Işığı Tapınağı",
+                    IntroQuote = "Çöken taşlarda bekleme; çevik sıçrayışla zirveye tırman.",
+                    IntroDuration = 2.5f,
                     NextSceneName = "Level6_MoonlitSanctuary",
-                    SkyColor = new Color(0.72f, 0.78f, 0.90f, 1f),
-                    LightColor = new Color(0.87f, 0.91f, 1.0f, 1f),
-                    LightIntensity = 0.90f,
-                    MountainTint = new Color(0.84f, 0.88f, 0.98f, 1f),
-                    ForestTint = new Color(0.78f, 0.84f, 0.95f, 1f),
-                    MistTint = new Color(0.82f, 0.88f, 1f, 0.56f),
+                    SkyColor = new Color(0.68f, 0.72f, 0.89f, 1f),
+                    LightColor = new Color(0.80f, 0.83f, 1.00f, 1f),
+                    LightIntensity = 0.83f,
+                    MountainTint = new Color(0.78f, 0.80f, 0.97f, 1f),
+                    ForestTint = new Color(0.68f, 0.74f, 0.92f, 1f),
+                    MistTint = new Color(0.80f, 0.82f, 1.00f, 0.58f),
+                    FireflyCount = 32,
+                    FireflyPrimaryColor = new Color(0.84f, 0.80f, 1.00f, 1f),
+                    FireflySecondaryColor = new Color(0.74f, 0.90f, 1.00f, 1f),
+                    FireflyScaleMult = 1.08f,
+                    FireflyAlphaMult = 1.12f,
                     Segments = new[]
                     {
                         SegFlat(16f, Prop("IronWoodBarricade", 11.8f)),
@@ -558,13 +603,21 @@ namespace MatchstickAndInk.EditorTools
                     Number = 6,
                     SceneName = "Level6_MoonlitSanctuary",
                     DisplayName = "Ay Işığı Tapınağı",
+                    BiomeName = "Ay Işığı Tapınağı",
+                    IntroQuote = "Ay ışığı mürekkebi yakar — ritmi izle, sırayla ilerle.",
+                    IntroDuration = 2.5f,
                     NextSceneName = "Level7_FloatingVines",
-                    SkyColor = new Color(0.65f, 0.72f, 0.88f, 1f),
-                    LightColor = new Color(0.82f, 0.87f, 1.0f, 1f),
-                    LightIntensity = 0.87f,
-                    MountainTint = new Color(0.76f, 0.80f, 0.96f, 1f),
-                    ForestTint = new Color(0.70f, 0.76f, 0.92f, 1f),
-                    MistTint = new Color(0.78f, 0.84f, 1f, 0.60f),
+                    SkyColor = new Color(0.62f, 0.67f, 0.86f, 1f),
+                    LightColor = new Color(0.76f, 0.80f, 0.99f, 1f),
+                    LightIntensity = 0.80f,
+                    MountainTint = new Color(0.74f, 0.76f, 0.96f, 1f),
+                    ForestTint = new Color(0.64f, 0.70f, 0.90f, 1f),
+                    MistTint = new Color(0.76f, 0.80f, 1.00f, 0.60f),
+                    FireflyCount = 34,
+                    FireflyPrimaryColor = new Color(0.86f, 0.80f, 1.00f, 1f),
+                    FireflySecondaryColor = new Color(0.76f, 0.92f, 1.00f, 1f),
+                    FireflyScaleMult = 1.10f,
+                    FireflyAlphaMult = 1.15f,
                     Segments = new[]
                     {
                         SegFlat(16f, Prop("DarkRootArch", 10.2f)),
@@ -574,18 +627,27 @@ namespace MatchstickAndInk.EditorTools
                         SegFlat(16f, Prop("WhiteStoneCairn", 4.8f), Prop("GrandMoonbeam", 11.0f))
                     }
                 },
+                // --- BİYOM 3 (Bölüm 7–9): Kehribar Alacakaranlık (sıcak altın & derin lacivert) ---
                 new LevelSpec
                 {
                     Number = 7,
                     SceneName = "Level7_FloatingVines",
                     DisplayName = "Yüzen Adalar Takımadası",
+                    BiomeName = "Kehribar Alacakaranlık",
+                    IntroQuote = "Alacakaranlıkta süzülen adalar, yalnızca uyum içindeki iki ruhu taşır.",
+                    IntroDuration = 2.5f,
                     NextSceneName = "Level8_EmberCrossing",
-                    SkyColor = new Color(0.76f, 0.89f, 0.86f, 1f),
-                    LightColor = new Color(0.91f, 0.98f, 0.94f, 1f),
-                    LightIntensity = 0.94f,
-                    MountainTint = new Color(0.86f, 0.98f, 0.92f, 1f),
-                    ForestTint = new Color(0.80f, 0.95f, 0.86f, 1f),
-                    MistTint = new Color(0.86f, 1.0f, 0.94f, 0.52f),
+                    SkyColor = new Color(0.86f, 0.73f, 0.66f, 1f),
+                    LightColor = new Color(1.00f, 0.88f, 0.76f, 1f),
+                    LightIntensity = 0.88f,
+                    MountainTint = new Color(0.94f, 0.80f, 0.76f, 1f),
+                    ForestTint = new Color(0.46f, 0.50f, 0.72f, 1f),
+                    MistTint = new Color(0.96f, 0.84f, 0.72f, 0.50f),
+                    FireflyCount = 34,
+                    FireflyPrimaryColor = new Color(1.00f, 0.84f, 0.44f, 1f),
+                    FireflySecondaryColor = new Color(0.58f, 0.76f, 1.00f, 1f),
+                    FireflyScaleMult = 1.12f,
+                    FireflyAlphaMult = 1.15f,
                     Segments = new[]
                     {
                         SegFlat(16f, Prop("WhiteRootWall", 12.0f)),
@@ -601,13 +663,21 @@ namespace MatchstickAndInk.EditorTools
                     Number = 8,
                     SceneName = "Level8_EmberCrossing",
                     DisplayName = "Köz Kalesi",
+                    BiomeName = "Kehribar Alacakaranlık",
+                    IntroQuote = "Beyaz tohum ışığı, siyah tohum mürekkebi çağırır; kapı birlikte açılır.",
+                    IntroDuration = 2.5f,
                     NextSceneName = "Level9_TwinTerraces",
-                    SkyColor = new Color(0.89f, 0.81f, 0.82f, 1f),
-                    LightColor = new Color(0.99f, 0.91f, 0.88f, 1f),
-                    LightIntensity = 0.93f,
-                    MountainTint = new Color(0.98f, 0.88f, 0.88f, 1f),
-                    ForestTint = new Color(0.94f, 0.84f, 0.86f, 1f),
-                    MistTint = new Color(1.0f, 0.88f, 0.86f, 0.54f),
+                    SkyColor = new Color(0.79f, 0.65f, 0.62f, 1f),
+                    LightColor = new Color(0.98f, 0.85f, 0.72f, 1f),
+                    LightIntensity = 0.84f,
+                    MountainTint = new Color(0.88f, 0.74f, 0.72f, 1f),
+                    ForestTint = new Color(0.38f, 0.43f, 0.66f, 1f),
+                    MistTint = new Color(0.94f, 0.78f, 0.66f, 0.52f),
+                    FireflyCount = 36,
+                    FireflyPrimaryColor = new Color(1.00f, 0.82f, 0.40f, 1f),
+                    FireflySecondaryColor = new Color(0.56f, 0.74f, 1.00f, 1f),
+                    FireflyScaleMult = 1.15f,
+                    FireflyAlphaMult = 1.18f,
                     Segments = new[]
                     {
                         SegFlat(16f, Prop("IronWoodBarricade", 9.8f), Prop("CharredStump", 13.6f)),
@@ -622,13 +692,21 @@ namespace MatchstickAndInk.EditorTools
                     Number = 9,
                     SceneName = "Level9_TwinTerraces",
                     DisplayName = "Basamaklı Vadi",
+                    BiomeName = "Kehribar Alacakaranlık",
+                    IntroQuote = "Yükselirken düşme, inerken ayrılma — zirve hemen ileride.",
+                    IntroDuration = 2.5f,
                     NextSceneName = "Level10_MoonlitFinale",
-                    SkyColor = new Color(0.70f, 0.76f, 0.89f, 1f),
-                    LightColor = new Color(0.86f, 0.90f, 1.0f, 1f),
-                    LightIntensity = 0.90f,
-                    MountainTint = new Color(0.84f, 0.86f, 0.98f, 1f),
-                    ForestTint = new Color(0.76f, 0.80f, 0.94f, 1f),
-                    MistTint = new Color(0.84f, 0.88f, 1f, 0.56f),
+                    SkyColor = new Color(0.66f, 0.56f, 0.62f, 1f),
+                    LightColor = new Color(0.96f, 0.83f, 0.68f, 1f),
+                    LightIntensity = 0.80f,
+                    MountainTint = new Color(0.76f, 0.68f, 0.76f, 1f),
+                    ForestTint = new Color(0.30f, 0.36f, 0.58f, 1f),
+                    MistTint = new Color(0.88f, 0.74f, 0.68f, 0.54f),
+                    FireflyCount = 38,
+                    FireflyPrimaryColor = new Color(1.00f, 0.84f, 0.42f, 1f),
+                    FireflySecondaryColor = new Color(0.60f, 0.76f, 1.00f, 1f),
+                    FireflyScaleMult = 1.18f,
+                    FireflyAlphaMult = 1.22f,
                     Segments = new[]
                     {
                         SegFlat(16f, Prop("LimestoneCluster", 9.5f), Prop("DarkSpikeRock", 13.5f)),
@@ -639,18 +717,28 @@ namespace MatchstickAndInk.EditorTools
                         SegFlat(16f, Prop("IceCrystalSpikes", 5.0f), Prop("GrandMoonbeam", 11.2f))
                     }
                 },
+                // --- BİYOM 4 (Bölüm 10): Yıldızlı Gece Zirvesi (dramatik ay ışığı & parlak ateşböcekleri) ---
                 new LevelSpec
                 {
                     Number = 10,
                     SceneName = "Level10_MoonlitFinale",
                     DisplayName = "Işık ve Mürekkep Zirvesi",
+                    BiomeName = "Yıldızlı Gece Zirvesi",
+                    IntroQuote = "Yıldızların altında son sınav: ışık yolu aydınlatır, mürekkep engelleri aşar.",
+                    IntroDuration = 3.2f,
                     NextSceneName = "",
-                    SkyColor = new Color(0.74f, 0.82f, 0.96f, 1f),
-                    LightColor = new Color(0.92f, 0.95f, 1.0f, 1f),
-                    LightIntensity = 0.94f,
-                    MountainTint = new Color(0.88f, 0.92f, 1.0f, 1f),
-                    ForestTint = new Color(0.84f, 0.88f, 0.98f, 1f),
-                    MistTint = new Color(0.88f, 0.94f, 1f, 0.54f),
+                    SkyColor = new Color(0.24f, 0.29f, 0.48f, 1f),
+                    LightColor = new Color(0.68f, 0.76f, 0.98f, 1f),
+                    LightIntensity = 0.68f,
+                    MountainTint = new Color(0.44f, 0.50f, 0.76f, 1f),
+                    ForestTint = new Color(0.32f, 0.38f, 0.62f, 1f),
+                    MistTint = new Color(0.46f, 0.56f, 0.84f, 0.58f),
+                    FireflyCount = 52,
+                    FireflyPrimaryColor = new Color(1.00f, 0.92f, 0.56f, 1f),
+                    FireflySecondaryColor = new Color(0.66f, 0.96f, 1.00f, 1f),
+                    FireflyScaleMult = 1.35f,
+                    FireflyAlphaMult = 1.40f,
+                    FireflyPulseMult = 1.30f,
                     Segments = new[]
                     {
                         SegFlat(16f, Prop("DarkRootArch", 10.0f)),
@@ -751,6 +839,9 @@ namespace MatchstickAndInk.EditorTools
             SetField(gameManager, "levelNumber", spec.Number);
             SetField(gameManager, "totalLevels", totalLevels);
             SetField(gameManager, "levelDisplayName", spec.DisplayName);
+            SetField(gameManager, "biomeDisplayName", spec.BiomeName);
+            SetField(gameManager, "levelIntroQuote", spec.IntroQuote);
+            SetField(gameManager, "levelIntroDuration", spec.IntroDuration);
             SetField(gameManager, "nextSceneName", spec.NextSceneName);
             SetField(gameManager, "totalSparksInLevel", 3);
 
@@ -765,6 +856,14 @@ namespace MatchstickAndInk.EditorTools
             Sprite ffOrb = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_WarmGlowOrb.png");
             Sprite ffSpark = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/VFX/VFX_CoolSparkles.png");
             SetField(fireflies, "moteSprites", new Sprite[] { ffOrb, ffSpark });
+            SetField(fireflies, "count", spec.FireflyCount);
+            SetField(fireflies, "primaryColor", spec.FireflyPrimaryColor);
+            SetField(fireflies, "secondaryColor", spec.FireflySecondaryColor);
+            SetField(fireflies, "minScale", 0.10f * spec.FireflyScaleMult);
+            SetField(fireflies, "maxScale", 0.24f * spec.FireflyScaleMult);
+            SetField(fireflies, "minAlpha", 0.28f * spec.FireflyAlphaMult);
+            SetField(fireflies, "maxAlpha", 0.56f * spec.FireflyAlphaMult);
+            SetField(fireflies, "pulseSpeedMultiplier", spec.FireflyPulseMult);
 
             var builtSegments = new List<(SegmentKind kind, float startX, float endX, float startY, float endY)>(spec.Segments.Length);
 
@@ -2644,6 +2743,8 @@ namespace MatchstickAndInk.EditorTools
             GameObject mobileRoot = CreateMobileControlsPanel(canvasGo.transform, uiFont);
             SetField(ui, "mobileControlsRoot", mobileRoot);
 
+            BuildLevelIntroCard(canvasGo.transform, uiFont, spec, totalLevels, ui);
+
             BuildPauseMenuPanel(canvasGo.transform, uiFont, hudModalSp, btnSecondarySp, ui);
 
             GameObject guideOverlay = new GameObject("ControlsGuidePanel");
@@ -2736,6 +2837,75 @@ namespace MatchstickAndInk.EditorTools
             rt.pivot = new Vector2(1f, 1f);
             rt.anchoredPosition = topRightPos;
             return btn;
+        }
+
+        private static void BuildLevelIntroCard(Transform parent, TMP_FontAsset uiFont, LevelSpec spec, int totalLevels, UIManager ui)
+        {
+            Sprite cardSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/UI_HUD_LevelIntroCard.png");
+
+            GameObject cardGo = new GameObject("LevelIntroCard");
+            cardGo.transform.SetParent(parent, false);
+            RectTransform cardRt = cardGo.AddComponent<RectTransform>();
+            cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRt.pivot = new Vector2(0.5f, 0.5f);
+            cardRt.anchoredPosition = new Vector2(0f, 130f);
+            cardRt.sizeDelta = new Vector2(940f, 264f);
+
+            Image cardImg = cardGo.AddComponent<Image>();
+            cardImg.sprite = cardSprite;
+            cardImg.color = Color.white;
+            cardImg.raycastTarget = false;
+
+            CanvasGroup cg = cardGo.AddComponent<CanvasGroup>();
+            cg.alpha = 0f;
+            cg.blocksRaycasts = false;
+            cg.interactable = false;
+
+            GameObject eyebrowGo = new GameObject("IntroEyebrowText");
+            eyebrowGo.transform.SetParent(cardGo.transform, false);
+            RectTransform eyeRt = eyebrowGo.AddComponent<RectTransform>();
+            eyeRt.anchorMin = eyeRt.anchorMax = new Vector2(0.5f, 1f);
+            eyeRt.pivot = new Vector2(0.5f, 1f);
+            eyeRt.anchoredPosition = new Vector2(0f, -44f);
+            eyeRt.sizeDelta = new Vector2(720f, 28f);
+            string biomeUpper = string.IsNullOrEmpty(spec.BiomeName)
+                ? $"BÖLÜM {spec.Number} / {totalLevels}"
+                : $"BÖLÜM {spec.Number}  ·  {spec.BiomeName.ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))}";
+            TMP_Text eyebrowTxt = CreateUiText(eyebrowGo, uiFont, biomeUpper, 16, TextAlignmentOptions.Center,
+                new Color(0.28f, 0.37f, 0.54f, 1f), FontStyles.Bold, 0f, false);
+            eyebrowTxt.characterSpacing = 3.5f;
+
+            GameObject titleGo = new GameObject("IntroTitleText");
+            titleGo.transform.SetParent(cardGo.transform, false);
+            RectTransform titleRt = titleGo.AddComponent<RectTransform>();
+            titleRt.anchorMin = titleRt.anchorMax = new Vector2(0.5f, 1f);
+            titleRt.pivot = new Vector2(0.5f, 1f);
+            titleRt.anchoredPosition = new Vector2(0f, -74f);
+            titleRt.sizeDelta = new Vector2(740f, 52f);
+            TMP_Text titleTxt = CreateUiText(titleGo, uiFont, spec.DisplayName, 36, TextAlignmentOptions.Center,
+                new Color(0.13f, 0.18f, 0.32f, 1f), FontStyles.Bold, 0f, false);
+            titleTxt.enableAutoSizing = true;
+            titleTxt.fontSizeMin = 22f;
+            titleTxt.fontSizeMax = 36f;
+
+            GameObject quoteGo = new GameObject("IntroQuoteText");
+            quoteGo.transform.SetParent(cardGo.transform, false);
+            RectTransform quoteRt = quoteGo.AddComponent<RectTransform>();
+            quoteRt.anchorMin = quoteRt.anchorMax = new Vector2(0.5f, 1f);
+            quoteRt.pivot = new Vector2(0.5f, 1f);
+            quoteRt.anchoredPosition = new Vector2(0f, -166f);
+            quoteRt.sizeDelta = new Vector2(730f, 56f);
+            TMP_Text quoteTxt = CreateUiText(quoteGo, uiFont, spec.IntroQuote, 18, TextAlignmentOptions.Center,
+                new Color(0.20f, 0.26f, 0.40f, 1f), FontStyles.Italic, 3f, true);
+            quoteTxt.enableAutoSizing = true;
+            quoteTxt.fontSizeMin = 13f;
+            quoteTxt.fontSizeMax = 18f;
+
+            SetField(ui, "levelIntroCanvasGroup", cg);
+            SetField(ui, "levelIntroCardTransform", cardRt);
+            SetField(ui, "levelIntroEyebrowText", eyebrowTxt);
+            SetField(ui, "levelIntroTitleText", titleTxt);
+            SetField(ui, "levelIntroQuoteText", quoteTxt);
         }
 
         private static void BuildPauseMenuPanel(Transform parent, TMP_FontAsset uiFont, Sprite modalSp, Sprite btnSecondarySp, UIManager ui)
@@ -3102,18 +3272,32 @@ namespace MatchstickAndInk.EditorTools
             RectTransform hRt = headerGo.AddComponent<RectTransform>();
             hRt.anchorMin = hRt.anchorMax = new Vector2(0.5f, 1f);
             hRt.pivot = new Vector2(0.5f, 1f);
-            hRt.anchoredPosition = new Vector2(0f, -22f);
-            hRt.sizeDelta = new Vector2(1040f, 54f);
-            CreateUiText(headerGo, uiFont, "YOLCULUK TAMAMLANDI!", 42, TextAlignmentOptions.Center,
+            hRt.anchoredPosition = new Vector2(0f, -20f);
+            hRt.sizeDelta = new Vector2(1040f, 52f);
+            CreateUiText(headerGo, uiFont, "YOLCULUK TAMAMLANDI!", 40, TextAlignmentOptions.Center,
                 new Color(1f, 0.90f, 0.54f, 1f), FontStyles.Bold, 0f, false);
+
+            GameObject storyGo = new GameObject("FinaleStoryText");
+            storyGo.transform.SetParent(card.transform, false);
+            RectTransform stStoryRt = storyGo.AddComponent<RectTransform>();
+            stStoryRt.anchorMin = stStoryRt.anchorMax = new Vector2(0.5f, 1f);
+            stStoryRt.pivot = new Vector2(0.5f, 1f);
+            stStoryRt.anchoredPosition = new Vector2(0f, -74f);
+            stStoryRt.sizeDelta = new Vector2(960f, 36f);
+            TMP_Text storyTxt = CreateUiText(storyGo, uiFont,
+                "Işık ve mürekkep zirvede yeniden bütünleşti; ormanın fenerleri artık sonsuza dek parlıyor.",
+                19, TextAlignmentOptions.Center, new Color(1f, 0.94f, 0.76f, 1f), FontStyles.Italic, 0f, false);
+            storyTxt.enableAutoSizing = true;
+            storyTxt.fontSizeMin = 14f;
+            storyTxt.fontSizeMax = 19f;
 
             GameObject illuGo = new GameObject("FinaleIllustration");
             illuGo.transform.SetParent(card.transform, false);
             RectTransform illuRt = illuGo.AddComponent<RectTransform>();
             illuRt.anchorMin = illuRt.anchorMax = new Vector2(0.5f, 1f);
             illuRt.pivot = new Vector2(0.5f, 1f);
-            illuRt.anchoredPosition = new Vector2(0f, -86f);
-            illuRt.sizeDelta = new Vector2(860f, 484f);
+            illuRt.anchoredPosition = new Vector2(0f, -114f);
+            illuRt.sizeDelta = new Vector2(800f, 450f);
             Image illuImg = illuGo.AddComponent<Image>();
             illuImg.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenu/UI_Finale_Illustration.png");
             illuImg.preserveAspect = true;
@@ -3124,7 +3308,7 @@ namespace MatchstickAndInk.EditorTools
             RectTransform stRt = statsGo.AddComponent<RectTransform>();
             stRt.anchorMin = stRt.anchorMax = new Vector2(0.5f, 1f);
             stRt.pivot = new Vector2(0.5f, 1f);
-            stRt.anchoredPosition = new Vector2(0f, -582f);
+            stRt.anchoredPosition = new Vector2(0f, -574f);
             stRt.sizeDelta = new Vector2(980f, 120f);
             TMP_Text statsTxt = CreateUiText(statsGo, uiFont,
                 "Bölüm 10 Kıvılcımları: 0 / 3   |   Süre: 00:00\nToplam Kıvılcım: 0 / 30   |   Tamamlanan Bölüm: 10 / 10",

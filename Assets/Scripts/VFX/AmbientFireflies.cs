@@ -13,6 +13,15 @@ namespace MatchstickAndInk
         [SerializeField] private float areaHalfHeight = 6.5f;
         [SerializeField] private int sortingOrder = 4;
 
+        [Header("Biome Appearance")]
+        [SerializeField] private Color primaryColor = new Color(1.0f, 0.90f, 0.58f, 1f);
+        [SerializeField] private Color secondaryColor = new Color(0.66f, 0.94f, 1.0f, 1f);
+        [SerializeField] private float minScale = 0.10f;
+        [SerializeField] private float maxScale = 0.24f;
+        [SerializeField] private float minAlpha = 0.28f;
+        [SerializeField] private float maxAlpha = 0.56f;
+        [SerializeField] private float pulseSpeedMultiplier = 1.0f;
+
         private struct FireflyMote
         {
             public Transform Transform;
@@ -50,12 +59,11 @@ namespace MatchstickAndInk
                 sr.sortingOrder = sortingOrder;
 
                 bool warm = i % 2 == 0;
-                Color col = warm
-                    ? new Color(1.0f, 0.90f, 0.58f, Random.Range(0.28f, 0.55f))
-                    : new Color(0.66f, 0.94f, 1.0f, Random.Range(0.25f, 0.50f));
+                Color baseTint = warm ? primaryColor : secondaryColor;
+                Color col = new Color(baseTint.r, baseTint.g, baseTint.b, Random.Range(minAlpha, maxAlpha));
                 sr.color = col;
 
-                float scale = Random.Range(0.10f, 0.24f);
+                float scale = Random.Range(minScale, maxScale);
                 go.transform.localScale = Vector3.one * scale;
 
                 Vector2 local = new Vector2(
@@ -70,7 +78,7 @@ namespace MatchstickAndInk
                     LocalPos = local,
                     BaseVelocity = new Vector2(Random.Range(-0.28f, 0.28f), Random.Range(0.08f, 0.28f)),
                     Phase = Random.Range(0f, Mathf.PI * 2f),
-                    PulseSpeed = Random.Range(1.2f, 2.5f),
+                    PulseSpeed = Random.Range(1.2f, 2.5f) * Mathf.Max(0.25f, pulseSpeedMultiplier),
                     DriftAmplitude = Random.Range(0.20f, 0.55f),
                     BaseScale = scale,
                     BaseColor = col
