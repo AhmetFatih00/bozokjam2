@@ -3,14 +3,14 @@ using UnityEngine;
 namespace MatchstickAndInk
 {
     /// <summary>
-    /// Nox (The Ink Spirit): snappy movement, high Bounce Jump, Slide/Dash (Shift) that breaks
-    /// obstacles on impact, and Ignite (E) to burn WoodenBarriers and DarkBrambles.
+    /// Nox (The Ink Spirit): fluid agile liquid-ink movement, elastic Bounce Jump, eased Slide/Dash (Shift)
+    /// that breaks obstacles on impact, and Ignite (E) to burn WoodenBarriers and DarkBrambles.
     /// </summary>
     public class NoxController : CharacterBase
     {
         [Header("Slide / Dash (Shift)")]
         [SerializeField] private float dashSpeed = 15.5f;
-        [SerializeField] private float dashDuration = 0.22f;
+        [SerializeField] private float dashDuration = 0.24f;
         [SerializeField] private float dashCooldown = 0.65f;
         [SerializeField] private float dashHitRadius = 0.9f;
         [SerializeField] private float dashEnergyCost = 12f;
@@ -34,9 +34,21 @@ namespace MatchstickAndInk
         protected override void Awake()
         {
             moveSpeed = 7.4f;
-            acceleration = 55f;
-            deceleration = 65f;
-            jumpForce = 13.4f;
+            accelResponse = 10.5f;
+            decelResponse = 8.2f;
+            airControlMultiplier = 0.90f;
+            jumpForce = 12.6f;
+            apexHangThreshold = 1.5f;
+            apexGravityMultiplier = 0.78f;
+
+            activeHoverBaseY = 0f;
+            activeHoverBobAmplitude = 0f;
+            activeMoveTiltAngle = 8f;
+            idleBreathScaleAmplitude = 0.04f;
+            idleBreathFrequency = 3.2f;
+            jumpStretchScale = new Vector2(0.80f, 1.24f);
+            landSquashScale = new Vector2(1.24f, 0.78f);
+
             base.Awake();
         }
 
@@ -67,11 +79,23 @@ namespace MatchstickAndInk
             base.Update();
         }
 
+        protected override void UpdateAirGravity()
+        {
+            if (IsDashing)
+                return;
+
+            base.UpdateAirGravity();
+        }
+
         protected override void HandleActiveFixedUpdate()
         {
             if (IsDashing)
             {
-                Rb.linearVelocity = new Vector2(_dashDir * dashSpeed, 0f);
+                float progress = 1f - (_dashTimer / Mathf.Max(0.01f, dashDuration));
+                float currentSpeed = progress > 0.70f
+                    ? Mathf.Lerp(dashSpeed, moveSpeed * 1.15f, Mathf.SmoothStep(0f, 1f, (progress - 0.70f) / 0.30f))
+                    : dashSpeed;
+                Rb.linearVelocity = new Vector2(_dashDir * currentSpeed, 0f);
                 return;
             }
 
@@ -93,6 +117,7 @@ namespace MatchstickAndInk
             }
             Rb.gravityScale = 0.15f;
             Rb.linearVelocity = new Vector2(_dashDir * dashSpeed, 0f);
+            ImpulseVisualScale(new Vector2(1.26f, 0.78f));
 
             if (SheetAnimator != null)
             {
@@ -115,6 +140,7 @@ namespace MatchstickAndInk
                 GameManager.Instance.ConsumeAbilityEnergy(igniteEnergyCost);
             }
 
+            ImpulseVisualScale(new Vector2(1.18f, 1.15f));
             if (SheetAnimator != null)
             {
                 SheetAnimator.PlayActionOnce(0.45f);

@@ -3,8 +3,8 @@ using UnityEngine;
 namespace MatchstickAndInk
 {
     /// <summary>
-    /// Lightweight frame-by-frame sprite sheet player for watercolor 2D strips.
-    /// Automatically falls back to available strips if optional animation frames are not assigned yet.
+    /// Frame-by-frame sprite sheet player for watercolor 2D strips with speed-scaled gliding loops,
+    /// velocity-driven jump/apex/glide phases, and soft landing poses.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class SpriteSheetAnimator : MonoBehaviour
@@ -24,9 +24,9 @@ namespace MatchstickAndInk
         [SerializeField] private Sprite[] actionFrames;
 
         [Header("Playback Settings")]
-        [SerializeField] private float idleFps = 6f;
-        [SerializeField] private float moveFps = 10f;
-        [SerializeField] private float jumpFps = 10f;
+        [SerializeField] private float idleFps = 10f;
+        [SerializeField] private float moveFps = 13f;
+        [SerializeField] private float jumpFps = 11f;
         [SerializeField] private float actionFps = 12f;
 
         [Header("Optional Unity Animator Sync")]
@@ -37,6 +37,9 @@ namespace MatchstickAndInk
         private int _frameIndex;
         private float _timer;
         private float _actionLockUntil;
+        private float _landPoseUntil;
+        private float _absHorizontalSpeed;
+        private float _velocityY;
 
         private static readonly int HashSpeed = Animator.StringToHash("Speed");
         private static readonly int HashGrounded = Animator.StringToHash("IsGrounded");
@@ -61,6 +64,9 @@ namespace MatchstickAndInk
             if (Time.time < _actionLockUntil && state != AnimState.Action)
                 return;
 
+            if (state == AnimState.Jump || state == AnimState.Action)
+                _landPoseUntil = 0f;
+
             if (_currentState == state) return;
             _currentState = state;
             _frameIndex = 0;
@@ -70,6 +76,7 @@ namespace MatchstickAndInk
 
         public void PlayActionOnce(float minDuration = 0.4f)
         {
+            _landPoseUntil = 0f;
             _actionLockUntil = Time.time + minDuration;
             _currentState = AnimState.Action;
             _frameIndex = 0;
@@ -77,8 +84,22 @@ namespace MatchstickAndInk
             ApplyCurrentFrame();
         }
 
+        public void TriggerLandPose(float duration = 0.11f)
+        {
+            if (_currentState == AnimState.Action || _currentState == AnimState.Jump)
+                return;
+            if (jumpFrames == null || jumpFrames.Length == 0)
+                return;
+
+            _landPoseUntil = Time.time + duration;
+            ApplyCurrentFrame();
+        }
+
         public void UpdateParameters(float absHorizontalSpeed, bool isGrounded, float velocityY)
         {
+            _absHorizontalSpeed = absHorizontalSpeed;
+            _velocityY = velocityY;
+
             if (optionalAnimator == null || optionalAnimator.runtimeAnimatorController == null)
                 return;
 
@@ -89,12 +110,50 @@ namespace MatchstickAndInk
 
         private void Update()
         {
+            if (Time.time < _landPoseUntil && _currentState != AnimState.Action && _currentState != AnimState.Jump)
+            {
+                if (jumpFrames != null && jumpFrames.Length > 0 && _spriteRenderer != null)
+                {
+                    _spriteRenderer.sprite = jumpFrames[jumpFrames.Length - 1];
+                    return;
+                }
+            }
+            else if (_landPoseUntil > 0f && Time.time >= _landPoseUntil)
+            {
+                _landPoseUntil = 0f;
+                ApplyCurrentFrame();
+            }
+
             Sprite[] activeFrames = ResolveFrames(_currentState);
             if (activeFrames == null || activeFrames.Length == 0)
                 return;
 
-            float fps = GetFps(_currentState);
+            float fps = GetEffectiveFps(_currentState);
             if (fps <= 0f) return;
+
+            if (_currentState == AnimState.Jump && activeFrames.Length >= 5)
+            {
+                GetJumpPhaseRange(activeFrames.Length, out int rangeStart, out int rangeEnd);
+                if (_frameIndex < rangeStart || _frameIndex > rangeEnd)
+                {
+                    _frameIndex = rangeStart;
+                    _timer = 0f;
+                    ApplyCurrentFrame();
+                }
+
+                _timer += Time.deltaTime;
+                float jumpFrameTime = 1f / fps;
+                if (_timer >= jumpFrameTime)
+                {
+                    _timer -= jumpFrameTime;
+                    int span = rangeEnd - rangeStart + 1;
+                    _frameIndex = span > 1
+                        ? rangeStart + ((_frameIndex - rangeStart + 1) % span)
+                        : rangeStart;
+                    ApplyCurrentFrame();
+                }
+                return;
+            }
 
             _timer += Time.deltaTime;
             float frameTime = 1f / fps;
@@ -114,9 +173,46 @@ namespace MatchstickAndInk
             }
         }
 
+        private void GetJumpPhaseRange(int frameCount, out int start, out int end)
+        {
+            if (_velocityY > 2.0f)
+            {
+                start = 0;
+                end = 1;
+            }
+            else if (_velocityY >= -1.5f)
+            {
+                start = 2;
+                end = frameCount >= 8 ? 3 : 2;
+            }
+            else
+            {
+                if (frameCount >= 8)
+                {
+                    start = 4;
+                    end = 6;
+                }
+                else
+                {
+                    start = 3;
+                    end = 3;
+                }
+            }
+
+            start = Mathf.Clamp(start, 0, frameCount - 1);
+            end = Mathf.Clamp(end, start, frameCount - 1);
+        }
+
         private void ApplyCurrentFrame()
         {
             if (_spriteRenderer == null) return;
+            if (Time.time < _landPoseUntil && _currentState != AnimState.Action && _currentState != AnimState.Jump &&
+                jumpFrames != null && jumpFrames.Length > 0)
+            {
+                _spriteRenderer.sprite = jumpFrames[jumpFrames.Length - 1];
+                return;
+            }
+
             Sprite[] frames = ResolveFrames(_currentState);
             if (frames != null && frames.Length > 0)
             {
@@ -148,14 +244,18 @@ namespace MatchstickAndInk
             return actionFrames;
         }
 
-        private float GetFps(AnimState state)
+        private float GetEffectiveFps(AnimState state)
         {
             switch (state)
             {
-                case AnimState.Move: return moveFps;
-                case AnimState.Jump: return jumpFps;
-                case AnimState.Action: return actionFps;
-                default: return idleFps;
+                case AnimState.Move:
+                    return moveFps * Mathf.Lerp(0.75f, 1.30f, Mathf.Clamp01(_absHorizontalSpeed / 7.5f));
+                case AnimState.Jump:
+                    return jumpFps;
+                case AnimState.Action:
+                    return actionFps;
+                default:
+                    return idleFps;
             }
         }
     }

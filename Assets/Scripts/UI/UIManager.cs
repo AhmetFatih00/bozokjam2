@@ -9,7 +9,8 @@ namespace MatchstickAndInk
 {
     /// <summary>
     /// Controls the HUD: 3 watercolor hearts, active spirit portraits (clickable to switch),
-    /// live Resonant Tether tension bar, level completion banner, and toggleable mobile controls.
+    /// live Resonant Tether energy bar, Light Spark counter, level completion banner,
+    /// Level 10 Finale victory screen, and toggleable mobile controls.
     /// </summary>
     public class UIManager : MonoBehaviour
     {
@@ -51,6 +52,15 @@ namespace MatchstickAndInk
         [SerializeField] private Button nextLevelButton;
         [SerializeField] private TMP_Text nextLevelButtonLabel;
 
+        [Header("Light Sparks & Finale")]
+        [SerializeField] private TMP_Text sparkCountText;
+        [SerializeField] private RectTransform sparkBadgeTransform;
+        [SerializeField] private TMP_Text levelCompleteStatsText;
+        [SerializeField] private GameObject finalePanel;
+        [SerializeField] private TMP_Text finaleStatsText;
+        [SerializeField] private Button finaleMainMenuButton;
+        [SerializeField] private Button finaleReplayButton;
+
         [Header("Controls & Abilities Guide")]
         [SerializeField] private GameObject guidePanel;
         [SerializeField] private Button openGuideButton;
@@ -62,6 +72,8 @@ namespace MatchstickAndInk
         private float _displayedEnergy = 1f;
         private float _targetEnergy = 1f;
         private int _lastDisplayedHalfHearts = -1;
+        private int _lastDisplayedSparks = -1;
+        private float _sparkPopScale = 1f;
 
         private void Awake()
         {
@@ -73,6 +85,10 @@ namespace MatchstickAndInk
             if (levelCompleteBanner != null)
             {
                 levelCompleteBanner.SetActive(false);
+            }
+            if (finalePanel != null)
+            {
+                finalePanel.SetActive(false);
             }
             if (guidePanel != null)
             {
@@ -91,6 +107,7 @@ namespace MatchstickAndInk
             {
                 GameManager.Instance.OnHealthChanged += UpdateHearts;
                 GameManager.Instance.OnAbilityEnergyChanged += HandleAbilityEnergyChanged;
+                GameManager.Instance.OnSparksChanged += HandleSparksChanged;
                 GameManager.Instance.OnLevelCompleted += HandleLevelCompleted;
             }
             if (characterSwitcher != null)
@@ -106,6 +123,10 @@ namespace MatchstickAndInk
                 toggleMobileButton.onClick.AddListener(ToggleMobileControls);
             if (nextLevelButton != null)
                 nextLevelButton.onClick.AddListener(OnClickNextLevel);
+            if (finaleMainMenuButton != null)
+                finaleMainMenuButton.onClick.AddListener(OnClickFinaleMainMenu);
+            if (finaleReplayButton != null)
+                finaleReplayButton.onClick.AddListener(OnClickFinaleReplay);
             if (openGuideButton != null)
                 openGuideButton.onClick.AddListener(ToggleGuide);
             if (closeGuideButton != null)
@@ -123,6 +144,7 @@ namespace MatchstickAndInk
             {
                 GameManager.Instance.OnHealthChanged -= UpdateHearts;
                 GameManager.Instance.OnAbilityEnergyChanged -= HandleAbilityEnergyChanged;
+                GameManager.Instance.OnSparksChanged -= HandleSparksChanged;
                 GameManager.Instance.OnLevelCompleted -= HandleLevelCompleted;
             }
             if (characterSwitcher != null)
@@ -138,6 +160,10 @@ namespace MatchstickAndInk
                 toggleMobileButton.onClick.RemoveListener(ToggleMobileControls);
             if (nextLevelButton != null)
                 nextLevelButton.onClick.RemoveListener(OnClickNextLevel);
+            if (finaleMainMenuButton != null)
+                finaleMainMenuButton.onClick.RemoveListener(OnClickFinaleMainMenu);
+            if (finaleReplayButton != null)
+                finaleReplayButton.onClick.RemoveListener(OnClickFinaleReplay);
             if (openGuideButton != null)
                 openGuideButton.onClick.RemoveListener(ToggleGuide);
             if (closeGuideButton != null)
@@ -158,13 +184,16 @@ namespace MatchstickAndInk
             {
                 GameManager.Instance.OnHealthChanged -= UpdateHearts;
                 GameManager.Instance.OnAbilityEnergyChanged -= HandleAbilityEnergyChanged;
+                GameManager.Instance.OnSparksChanged -= HandleSparksChanged;
                 GameManager.Instance.OnLevelCompleted -= HandleLevelCompleted;
 
                 GameManager.Instance.OnHealthChanged += UpdateHearts;
                 GameManager.Instance.OnAbilityEnergyChanged += HandleAbilityEnergyChanged;
+                GameManager.Instance.OnSparksChanged += HandleSparksChanged;
                 GameManager.Instance.OnLevelCompleted += HandleLevelCompleted;
 
                 UpdateHearts(GameManager.Instance.CurrentHalfHearts, GameManager.Instance.MaxHalfHearts);
+                HandleSparksChanged(GameManager.Instance.SparksCollectedThisLevel, GameManager.Instance.TotalSparksInLevel);
                 _targetEnergy = GameManager.Instance.NormalizedAbilityEnergy;
                 _displayedEnergy = _targetEnergy;
 
@@ -201,11 +230,32 @@ namespace MatchstickAndInk
                     ? Color.Lerp(energyMidColor, energyFullColor, (_displayedEnergy - 0.5f) * 2f)
                     : Color.Lerp(energyLowColor, energyMidColor, _displayedEnergy * 2f);
             }
+
+            if (sparkBadgeTransform != null && _sparkPopScale > 1.001f)
+            {
+                _sparkPopScale = Mathf.Lerp(_sparkPopScale, 1f, 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime));
+                sparkBadgeTransform.localScale = Vector3.one * _sparkPopScale;
+            }
         }
 
         private void HandleAbilityEnergyChanged(float current, float max)
         {
             _targetEnergy = max > 0.01f ? Mathf.Clamp01(current / max) : 0f;
+        }
+
+        private void HandleSparksChanged(int collected, int total)
+        {
+            if (sparkCountText != null)
+            {
+                sparkCountText.text = $"{collected} / {total}";
+            }
+
+            if (collected > _lastDisplayedSparks && _lastDisplayedSparks >= 0 && sparkBadgeTransform != null)
+            {
+                _sparkPopScale = 1.28f;
+                sparkBadgeTransform.localScale = Vector3.one * _sparkPopScale;
+            }
+            _lastDisplayedSparks = collected;
         }
 
         private void UpdateHearts(int currentHalfHearts, int maxHalfHearts)
@@ -259,19 +309,52 @@ namespace MatchstickAndInk
         private void HandleLevelCompleted()
         {
             _targetEnergy = 1f;
-            if (levelCompleteBanner != null)
+            if (GameManager.Instance == null) return;
+
+            int sparks = GameManager.Instance.SparksCollectedThisLevel;
+            int totalSparks = GameManager.Instance.TotalSparksInLevel;
+            string elapsedStr = ProgressManager.FormatTime(GameManager.Instance.LevelElapsedTime);
+
+            if (!GameManager.Instance.HasNextLevel && finalePanel != null)
             {
-                levelCompleteBanner.SetActive(true);
+                if (levelCompleteBanner != null) levelCompleteBanner.SetActive(false);
+                finalePanel.SetActive(true);
+
+                if (finaleStatsText != null)
+                {
+                    int totalLevels = GameManager.Instance.TotalLevels;
+                    int allSparks = ProgressManager.GetTotalSparksCollected(totalLevels);
+                    int maxAllSparks = totalLevels * 3;
+                    int completedCount = ProgressManager.GetTotalCompletedLevels(totalLevels);
+                    string totalTimeStr = ProgressManager.FormatTime(ProgressManager.GetTotalBestTime(totalLevels));
+
+                    finaleStatsText.text =
+                        $"Bölüm 10 Kıvılcımları: {sparks} / {totalSparks}   |   Süre: {elapsedStr}\n" +
+                        $"Toplam Kıvılcım: {allSparks} / {maxAllSparks}   |   Tamamlanan Bölüm: {completedCount} / {totalLevels}\n" +
+                        $"Toplam En İyi Süre: {totalTimeStr}";
+                }
             }
-            if (nextLevelButtonLabel != null && GameManager.Instance != null)
+            else
             {
-                nextLevelButtonLabel.text = GameManager.Instance.HasNextLevel
-                    ? "Sonraki Bölüm ->"
-                    : "Baştan Oyna";
+                if (levelCompleteBanner != null)
+                {
+                    levelCompleteBanner.SetActive(true);
+                }
+                if (levelCompleteStatsText != null)
+                {
+                    levelCompleteStatsText.text = $"Kıvılcımlar: {sparks} / {totalSparks}   |   Süre: {elapsedStr}";
+                }
+                if (nextLevelButtonLabel != null)
+                {
+                    nextLevelButtonLabel.text = GameManager.Instance.HasNextLevel
+                        ? "Sonraki Bölüm ->"
+                        : "Baştan Oyna";
+                }
             }
+
             if (statusHintText != null)
             {
-                statusHintText.text = GameManager.Instance != null && GameManager.Instance.HasNextLevel
+                statusHintText.text = GameManager.Instance.HasNextLevel
                     ? "Bölüm Tamamlandı! Ok işaretinden geç veya Sonraki Bölüm'e tıkla."
                     : "Tebrikler! Tüm Bölümler Tamamlandı!";
             }
@@ -282,6 +365,22 @@ namespace MatchstickAndInk
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.LoadNextLevel();
+            }
+        }
+
+        private void OnClickFinaleMainMenu()
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.LoadMainMenu();
+            }
+        }
+
+        private void OnClickFinaleReplay()
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.RestartFromLevel1();
             }
         }
 

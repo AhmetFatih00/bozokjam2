@@ -65,9 +65,16 @@ namespace MatchstickAndInk
 
         private IEnumerator TransitionRoutine()
         {
+            bool hasNext = true;
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.CompleteLevel();
+                hasNext = GameManager.Instance.HasNextLevel;
+            }
+
+            if (!hasNext)
+            {
+                yield break;
             }
 
             yield return new WaitForSeconds(transitionDelay);
