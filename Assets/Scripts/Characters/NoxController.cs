@@ -106,15 +106,14 @@ namespace MatchstickAndInk
         {
             if (IsDashing || _dashCooldownTimer > 0f) return;
 
+            if (GameManager.Instance != null && !GameManager.Instance.TryConsumeAbilityEnergy(dashEnergyCost))
+                return;
+
             _dashDir = Mathf.Abs(MoveInput) > 0.1f ? Mathf.Sign(MoveInput) : (IsFacingRight ? 1f : -1f);
             IsFacingRight = _dashDir > 0f;
 
             _dashTimer = dashDuration;
             _dashCooldownTimer = dashCooldown;
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.ConsumeAbilityEnergy(dashEnergyCost);
-            }
             Rb.gravityScale = 0.15f;
             Rb.linearVelocity = new Vector2(_dashDir * dashSpeed, 0f);
             ImpulseVisualScale(new Vector2(1.26f, 0.78f));
@@ -133,12 +132,11 @@ namespace MatchstickAndInk
         protected override void OnAbilityPressed()
         {
             if (_igniteCooldownTimer > 0f) return;
-            _igniteCooldownTimer = igniteCooldown;
 
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.ConsumeAbilityEnergy(igniteEnergyCost);
-            }
+            if (GameManager.Instance != null && !GameManager.Instance.TryConsumeAbilityEnergy(igniteEnergyCost))
+                return;
+
+            _igniteCooldownTimer = igniteCooldown;
 
             ImpulseVisualScale(new Vector2(1.18f, 1.15f));
             if (SheetAnimator != null)
@@ -165,6 +163,15 @@ namespace MatchstickAndInk
                 if (destroyable != null && destroyable.CanNoxDestroy())
                 {
                     destroyable.OnNoxDestroy(this, false);
+                }
+                else
+                {
+                    SpiritRuneSwitch sw = hits[i].GetComponent<SpiritRuneSwitch>();
+                    if (sw == null) sw = hits[i].GetComponentInParent<SpiritRuneSwitch>();
+                    if (sw != null && !sw.IsActivated && sw.RequiredSpirit != SpiritRuneSwitch.SwitchSpirit.NoxIgnite)
+                    {
+                        sw.PlayWrongSpiritFeedback();
+                    }
                 }
             }
         }

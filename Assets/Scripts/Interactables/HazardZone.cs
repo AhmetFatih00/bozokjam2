@@ -115,7 +115,8 @@ namespace MatchstickAndInk
         {
             if (other == null) return;
 
-            CharacterBase character = other.GetComponent<CharacterBase>() ?? other.GetComponentInParent<CharacterBase>();
+            CharacterBase character = other.GetComponent<CharacterBase>();
+            if (character == null) character = other.GetComponentInParent<CharacterBase>();
             if (character == null || character.IsCompanionGliding) return;
 
             CharacterType type = character.GetCharacterType();

@@ -177,7 +177,8 @@ namespace MatchstickAndInk
         {
             if (_isDestroyed || other == null) return;
 
-            NoxController nox = other.GetComponent<NoxController>() ?? other.GetComponentInParent<NoxController>();
+            NoxController nox = other.GetComponent<NoxController>();
+            if (nox == null) nox = other.GetComponentInParent<NoxController>();
             if (nox != null && nox.IsDashing)
             {
                 OnNoxDestroy(nox, true);
@@ -186,7 +187,8 @@ namespace MatchstickAndInk
 
             if (damagesLumaOnTouch)
             {
-                LumaController luma = other.GetComponent<LumaController>() ?? other.GetComponentInParent<LumaController>();
+                LumaController luma = other.GetComponent<LumaController>();
+                if (luma == null) luma = other.GetComponentInParent<LumaController>();
                 if (luma != null && !luma.IsCompanionGliding)
                 {
                     Vector2 kb = (luma.transform.position - transform.position).normalized;

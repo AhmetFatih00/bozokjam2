@@ -88,6 +88,10 @@ namespace MatchstickAndInk
         private int _lastDisplayedHalfHearts = -1;
         private int _lastDisplayedSparks = -1;
         private float _sparkPopScale = 1f;
+        private float _energyEmptyFlashTimer;
+        private RectTransform _tetherBarFrameRt;
+        private Image _tetherBarFrameImg;
+        private Vector2 _tetherBarBasePos;
 
         public bool IsPaused => _pauseVisible || _guideVisible;
 
@@ -118,6 +122,12 @@ namespace MatchstickAndInk
             {
                 tetherFillImage.fillAmount = 1f;
                 tetherFillImage.color = energyFullColor;
+                if (tetherFillImage.transform.parent is RectTransform parentRt)
+                {
+                    _tetherBarFrameRt = parentRt;
+                    _tetherBarBasePos = parentRt.anchoredPosition;
+                    _tetherBarFrameImg = parentRt.GetComponent<Image>();
+                }
             }
         }
 
@@ -127,6 +137,7 @@ namespace MatchstickAndInk
             {
                 GameManager.Instance.OnHealthChanged += UpdateHearts;
                 GameManager.Instance.OnAbilityEnergyChanged += HandleAbilityEnergyChanged;
+                GameManager.Instance.OnAbilityEnergyInsufficient += HandleAbilityEnergyInsufficient;
                 GameManager.Instance.OnSparksChanged += HandleSparksChanged;
                 GameManager.Instance.OnLevelCompleted += HandleLevelCompleted;
             }
@@ -183,6 +194,7 @@ namespace MatchstickAndInk
             {
                 GameManager.Instance.OnHealthChanged -= UpdateHearts;
                 GameManager.Instance.OnAbilityEnergyChanged -= HandleAbilityEnergyChanged;
+                GameManager.Instance.OnAbilityEnergyInsufficient -= HandleAbilityEnergyInsufficient;
                 GameManager.Instance.OnSparksChanged -= HandleSparksChanged;
                 GameManager.Instance.OnLevelCompleted -= HandleLevelCompleted;
             }
@@ -240,11 +252,13 @@ namespace MatchstickAndInk
             {
                 GameManager.Instance.OnHealthChanged -= UpdateHearts;
                 GameManager.Instance.OnAbilityEnergyChanged -= HandleAbilityEnergyChanged;
+                GameManager.Instance.OnAbilityEnergyInsufficient -= HandleAbilityEnergyInsufficient;
                 GameManager.Instance.OnSparksChanged -= HandleSparksChanged;
                 GameManager.Instance.OnLevelCompleted -= HandleLevelCompleted;
 
                 GameManager.Instance.OnHealthChanged += UpdateHearts;
                 GameManager.Instance.OnAbilityEnergyChanged += HandleAbilityEnergyChanged;
+                GameManager.Instance.OnAbilityEnergyInsufficient += HandleAbilityEnergyInsufficient;
                 GameManager.Instance.OnSparksChanged += HandleSparksChanged;
                 GameManager.Instance.OnLevelCompleted += HandleLevelCompleted;
 
@@ -284,9 +298,35 @@ namespace MatchstickAndInk
             {
                 _displayedEnergy = Mathf.MoveTowards(_displayedEnergy, _targetEnergy, 2.2f * Time.deltaTime);
                 tetherFillImage.fillAmount = Mathf.Clamp01(_displayedEnergy);
-                tetherFillImage.color = _displayedEnergy >= 0.5f
+                Color baseColor = _displayedEnergy >= 0.5f
                     ? Color.Lerp(energyMidColor, energyFullColor, (_displayedEnergy - 0.5f) * 2f)
                     : Color.Lerp(energyLowColor, energyMidColor, _displayedEnergy * 2f);
+
+                if (_energyEmptyFlashTimer > 0f)
+                {
+                    _energyEmptyFlashTimer = Mathf.Max(0f, _energyEmptyFlashTimer - Time.unscaledDeltaTime);
+                    float norm = _energyEmptyFlashTimer / 0.38f;
+                    Color warnRed = new Color(1.0f, 0.28f, 0.28f, 1f);
+                    tetherFillImage.color = Color.Lerp(baseColor, warnRed, Mathf.Clamp01(norm * 1.15f));
+                    if (_tetherBarFrameImg != null)
+                    {
+                        _tetherBarFrameImg.color = Color.Lerp(Color.white, new Color(1.0f, 0.52f, 0.48f, 1f), norm);
+                    }
+                    if (_tetherBarFrameRt != null)
+                    {
+                        float shakeX = Mathf.Sin(_energyEmptyFlashTimer * 55f) * 7f * norm;
+                        _tetherBarFrameRt.anchoredPosition = _tetherBarBasePos + new Vector2(shakeX, 0f);
+                    }
+                    if (_energyEmptyFlashTimer <= 0f)
+                    {
+                        if (_tetherBarFrameImg != null) _tetherBarFrameImg.color = Color.white;
+                        if (_tetherBarFrameRt != null) _tetherBarFrameRt.anchoredPosition = _tetherBarBasePos;
+                    }
+                }
+                else
+                {
+                    tetherFillImage.color = baseColor;
+                }
             }
 
             if (sparkBadgeTransform != null && _sparkPopScale > 1.001f)
@@ -299,6 +339,11 @@ namespace MatchstickAndInk
         private void HandleAbilityEnergyChanged(float current, float max)
         {
             _targetEnergy = max > 0.01f ? Mathf.Clamp01(current / max) : 0f;
+        }
+
+        private void HandleAbilityEnergyInsufficient()
+        {
+            _energyEmptyFlashTimer = 0.38f;
         }
 
         private void HandleSparksChanged(int collected, int total)

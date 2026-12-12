@@ -73,10 +73,13 @@ namespace MatchstickAndInk
         private Vector2 _visualScale = Vector2.one;
         private bool _wasGrounded = true;
         private float _lastAirVelocityY;
+        private MovingPlatform _currentPlatform;
+        private float _jumpSuppressTimer;
 
         public bool IsControlActive { get; private set; }
         public bool IsCompanionGliding { get; private set; }
         public bool IsGrounded { get; private set; }
+        public bool IsJumpSuppressed => _jumpSuppressTimer > 0f;
         public bool IsFacingRight { get; protected set; } = true;
         public Rigidbody2D Body => Rb;
 
@@ -88,7 +91,8 @@ namespace MatchstickAndInk
         {
             Rb = GetComponent<Rigidbody2D>();
             Col = GetComponent<Collider2D>();
-            VisualTransform = transform.Find("Visual") ?? transform;
+            VisualTransform = transform.Find("Visual");
+            if (VisualTransform == null) VisualTransform = transform;
             Sr = GetComponentInChildren<SpriteRenderer>();
             SheetAnimator = GetComponentInChildren<SpriteSheetAnimator>();
 
@@ -107,6 +111,7 @@ namespace MatchstickAndInk
                 MoveInput = 0f;
                 JumpBufferTimer = 0f;
                 IsCompanionGliding = true;
+                _currentPlatform = null;
                 if (Rb != null)
                 {
                     Rb.gravityScale = 0f;
@@ -151,6 +156,8 @@ namespace MatchstickAndInk
 
         public virtual void TeleportTo(Vector3 position)
         {
+            _currentPlatform = null;
+            _jumpSuppressTimer = 0f;
             Rb.linearVelocity = Vector2.zero;
             transform.position = position;
             _visualScale = Vector2.one;
@@ -168,6 +175,8 @@ namespace MatchstickAndInk
 
             InvulnerableTimer = invulnerabilityDuration;
             ExternalControlLockTimer = 0.18f;
+            _jumpSuppressTimer = 0.16f;
+            _currentPlatform = null;
 
             float dirX = Mathf.Abs(knockbackDir.x) > 0.05f ? Mathf.Sign(knockbackDir.x) : (IsFacingRight ? -1f : 1f);
             Rb.linearVelocity = new Vector2(dirX * knockbackHorizontal, Mathf.Max(knockbackVertical, knockbackDir.y * knockbackVertical));
@@ -190,8 +199,10 @@ namespace MatchstickAndInk
 
         protected virtual void Update()
         {
+            _jumpSuppressTimer = Mathf.Max(0f, _jumpSuppressTimer - Time.deltaTime);
             UpdateGroundCheck();
-            if (!_wasGrounded && IsGrounded && _lastAirVelocityY < -1.5f)
+            float platformVelY = _currentPlatform != null ? _currentPlatform.PlatformVelocity.y : 0f;
+            if (!_wasGrounded && IsGrounded && (_lastAirVelocityY - platformVelY) < -2.2f)
             {
                 ImpulseVisualScale(landSquashScale);
                 if (SheetAnimator != null)
@@ -292,6 +303,14 @@ namespace MatchstickAndInk
 
             UpdateAirGravity();
 
+            if (IsGrounded && _currentPlatform != null && !IsJumpSuppressed && Rb != null)
+            {
+                if (Rb.linearVelocity.y > _currentPlatform.PlatformVelocity.y + 0.1f)
+                {
+                    Rb.linearVelocity = new Vector2(Rb.linearVelocity.x, _currentPlatform.PlatformVelocity.y);
+                }
+            }
+
             if (JumpBufferTimer > 0f && CoyoteTimer > 0f)
             {
                 PerformJump();
@@ -327,6 +346,8 @@ namespace MatchstickAndInk
 
         protected virtual void PerformJump()
         {
+            _jumpSuppressTimer = 0.14f;
+            _currentPlatform = null;
             IsGrounded = false;
             Rb.linearVelocity = new Vector2(Rb.linearVelocity.x, jumpForce);
             ImpulseVisualScale(jumpStretchScale);
@@ -337,31 +358,34 @@ namespace MatchstickAndInk
 
         private void UpdateGroundCheck()
         {
-            if (Rb != null && Rb.linearVelocity.y > 0.35f)
+            if (_jumpSuppressTimer > 0f)
             {
                 IsGrounded = false;
+                _currentPlatform = null;
                 CoyoteTimer = Mathf.Max(0f, CoyoteTimer - Time.deltaTime);
                 return;
             }
 
+            float boxHeight = _currentPlatform != null ? 0.22f : 0.16f;
             float footY;
             Vector2 center;
             Vector2 size;
             if (Col != null)
             {
                 footY = Col.bounds.min.y;
-                center = new Vector2(Col.bounds.center.x, footY - 0.03f);
-                size = new Vector2(Mathf.Max(0.25f, Col.bounds.size.x * 0.56f), 0.14f);
+                center = new Vector2(Col.bounds.center.x, footY - 0.04f);
+                size = new Vector2(Mathf.Max(0.25f, Col.bounds.size.x * 0.56f), boxHeight);
             }
             else
             {
                 center = (Vector2)transform.position + groundCheckOffset;
-                size = groundCheckSize;
+                size = new Vector2(groundCheckSize.x, boxHeight);
                 footY = center.y + size.y * 0.5f;
             }
 
             Collider2D[] hits = Physics2D.OverlapBoxAll(center, size, 0f, groundLayer);
             bool grounded = false;
+            MovingPlatform foundPlatform = null;
             for (int i = 0; i < hits.Length; i++)
             {
                 Collider2D hit = hits[i];
@@ -374,6 +398,8 @@ namespace MatchstickAndInk
                     if (closest.y <= footY + 0.28f && Mathf.Abs(closest.x - center.x) <= size.x * 0.72f)
                     {
                         grounded = true;
+                        foundPlatform = hit.GetComponent<MovingPlatform>();
+                        if (foundPlatform == null) foundPlatform = hit.GetComponentInParent<MovingPlatform>();
                         break;
                     }
                     continue;
@@ -384,9 +410,22 @@ namespace MatchstickAndInk
                     continue;
 
                 grounded = true;
+                foundPlatform = hit.GetComponent<MovingPlatform>();
+                if (foundPlatform == null) foundPlatform = hit.GetComponentInParent<MovingPlatform>();
                 break;
             }
 
+            if (grounded && Rb != null)
+            {
+                float refVelY = foundPlatform != null ? foundPlatform.PlatformVelocity.y : 0f;
+                if ((Rb.linearVelocity.y - refVelY) > 1.8f)
+                {
+                    grounded = false;
+                    foundPlatform = null;
+                }
+            }
+
+            _currentPlatform = grounded ? foundPlatform : null;
             IsGrounded = grounded;
             CoyoteTimer = grounded ? coyoteTime : Mathf.Max(0f, CoyoteTimer - Time.deltaTime);
         }
@@ -470,7 +509,8 @@ namespace MatchstickAndInk
             if (SheetAnimator == null) return;
 
             float absVx = Mathf.Abs(Rb.linearVelocity.x);
-            SheetAnimator.UpdateParameters(absVx, IsGrounded, Rb.linearVelocity.y);
+            float relVelY = Rb.linearVelocity.y - (_currentPlatform != null ? _currentPlatform.PlatformVelocity.y : 0f);
+            SheetAnimator.UpdateParameters(absVx, IsGrounded, relVelY);
 
             if (!IsControlActive)
             {

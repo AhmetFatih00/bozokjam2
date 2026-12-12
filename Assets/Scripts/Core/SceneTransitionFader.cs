@@ -38,10 +38,7 @@ namespace MatchstickAndInk
 
             GameObject go = new GameObject("SceneTransitionFader");
             Instance = go.AddComponent<SceneTransitionFader>();
-            if (Instance._overlayImage == null)
-            {
-                Instance.BuildOverlay();
-            }
+            DontDestroyOnLoad(go);
             return Instance;
         }
 
@@ -95,6 +92,7 @@ namespace MatchstickAndInk
         private void BeginLoad(string sceneName, int buildIndex)
         {
             if (_isTransitioning) return;
+            if (_overlayImage == null) BuildOverlay();
             StartCoroutine(TransitionRoutine(sceneName, buildIndex));
         }
 
