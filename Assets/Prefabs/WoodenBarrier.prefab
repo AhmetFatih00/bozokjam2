@@ -162,3 +162,5 @@ MonoBehaviour:
   igniteTint: {r: 0.75, g: 0.55, b: 1, a: 1}
   inkSplashVfxPrefab: {fileID: 3943041755536952574, guid: 01d1934fe1ece534cb63227fd28786d2, type: 3}
   magicBurstVfxPrefab: {fileID: 5896890397759842363, guid: d15aab31afe8bb543abfb5db9dd46133, type: 3}
+  destroySfx: {fileID: 0}
+  destroySfxVolume: 0.85

@@ -66,7 +66,8 @@ namespace MatchstickAndInk
             _hitStopActive = true;
             Time.timeScale = 0f;
             yield return new WaitForSecondsRealtime(duration);
-            if (Time.timeScale == 0f)
+            UIManager ui = FindAnyObjectByType<UIManager>();
+            if (Time.timeScale == 0f && (ui == null || !ui.IsPaused))
             {
                 Time.timeScale = 1f;
             }

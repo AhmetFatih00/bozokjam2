@@ -9,8 +9,8 @@ namespace MatchstickAndInk
 {
     /// <summary>
     /// Controls the HUD: 3 watercolor hearts, active spirit portraits (clickable to switch),
-    /// live Resonant Tether energy bar, Light Spark counter, level completion banner,
-    /// Level 10 Finale victory screen, and toggleable mobile controls.
+    /// live Resonant Tether energy bar, Light Spark counter, Pause Menu (Esc) with audio controls,
+    /// Quick Restart (R), level completion banner, Level 10 Finale screen, and mobile controls.
     /// </summary>
     public class UIManager : MonoBehaviour
     {
@@ -61,6 +61,19 @@ namespace MatchstickAndInk
         [SerializeField] private Button finaleMainMenuButton;
         [SerializeField] private Button finaleReplayButton;
 
+        [Header("Pause Menu & Audio Settings")]
+        [SerializeField] private GameObject pausePanel;
+        [SerializeField] private Button openPauseButton;
+        [SerializeField] private Button resumeButton;
+        [SerializeField] private Button restartLevelButton;
+        [SerializeField] private Button pauseMainMenuButton;
+        [SerializeField] private Slider musicVolumeSlider;
+        [SerializeField] private Slider sfxVolumeSlider;
+        [SerializeField] private TMP_Text musicVolumeValueText;
+        [SerializeField] private TMP_Text sfxVolumeValueText;
+        [SerializeField] private Button muteToggleButton;
+        [SerializeField] private TMP_Text muteToggleLabel;
+
         [Header("Controls & Abilities Guide")]
         [SerializeField] private GameObject guidePanel;
         [SerializeField] private Button openGuideButton;
@@ -69,11 +82,14 @@ namespace MatchstickAndInk
 
         private bool _mobileVisible;
         private bool _guideVisible;
+        private bool _pauseVisible;
         private float _displayedEnergy = 1f;
         private float _targetEnergy = 1f;
         private int _lastDisplayedHalfHearts = -1;
         private int _lastDisplayedSparks = -1;
         private float _sparkPopScale = 1f;
+
+        public bool IsPaused => _pauseVisible || _guideVisible;
 
         private void Awake()
         {
@@ -89,6 +105,10 @@ namespace MatchstickAndInk
             if (finalePanel != null)
             {
                 finalePanel.SetActive(false);
+            }
+            if (pausePanel != null)
+            {
+                pausePanel.SetActive(false);
             }
             if (guidePanel != null)
             {
@@ -131,13 +151,32 @@ namespace MatchstickAndInk
                 openGuideButton.onClick.AddListener(ToggleGuide);
             if (closeGuideButton != null)
                 closeGuideButton.onClick.AddListener(CloseGuide);
+
+            if (openPauseButton != null)
+                openPauseButton.onClick.AddListener(TogglePause);
+            if (resumeButton != null)
+                resumeButton.onClick.AddListener(ClosePause);
+            if (restartLevelButton != null)
+                restartLevelButton.onClick.AddListener(OnClickRestartLevel);
+            if (pauseMainMenuButton != null)
+                pauseMainMenuButton.onClick.AddListener(OnClickPauseMainMenu);
+            if (muteToggleButton != null)
+                muteToggleButton.onClick.AddListener(OnClickToggleMute);
+            if (musicVolumeSlider != null)
+                musicVolumeSlider.onValueChanged.AddListener(HandleMusicSliderChanged);
+            if (sfxVolumeSlider != null)
+                sfxVolumeSlider.onValueChanged.AddListener(HandleSfxSliderChanged);
         }
 
         private void OnDisable()
         {
-            if (_guideVisible)
+            if (_guideVisible || _pauseVisible)
             {
-                SetGuideVisible(false);
+                _guideVisible = false;
+                _pauseVisible = false;
+                if (guidePanel != null) guidePanel.SetActive(false);
+                if (pausePanel != null) pausePanel.SetActive(false);
+                SyncTimeScale();
             }
 
             if (GameManager.Instance != null)
@@ -168,13 +207,30 @@ namespace MatchstickAndInk
                 openGuideButton.onClick.RemoveListener(ToggleGuide);
             if (closeGuideButton != null)
                 closeGuideButton.onClick.RemoveListener(CloseGuide);
+
+            if (openPauseButton != null)
+                openPauseButton.onClick.RemoveListener(TogglePause);
+            if (resumeButton != null)
+                resumeButton.onClick.RemoveListener(ClosePause);
+            if (restartLevelButton != null)
+                restartLevelButton.onClick.RemoveListener(OnClickRestartLevel);
+            if (pauseMainMenuButton != null)
+                pauseMainMenuButton.onClick.RemoveListener(OnClickPauseMainMenu);
+            if (muteToggleButton != null)
+                muteToggleButton.onClick.RemoveListener(OnClickToggleMute);
+            if (musicVolumeSlider != null)
+                musicVolumeSlider.onValueChanged.RemoveListener(HandleMusicSliderChanged);
+            if (sfxVolumeSlider != null)
+                sfxVolumeSlider.onValueChanged.RemoveListener(HandleSfxSliderChanged);
         }
 
         private void OnDestroy()
         {
-            if (_guideVisible)
+            if (_guideVisible || _pauseVisible)
             {
-                SetGuideVisible(false);
+                _guideVisible = false;
+                _pauseVisible = false;
+                SyncTimeScale();
             }
         }
 
@@ -207,6 +263,8 @@ namespace MatchstickAndInk
                 UpdatePortraits(characterSwitcher.ActiveCharacter);
             }
 
+            SyncAudioUiFromPlayer();
+
             if (showGuideOnStartIfDirectLevel1 && !MainMenuController.HasSeenMainMenu && guidePanel != null)
             {
                 SetGuideVisible(true);
@@ -215,7 +273,7 @@ namespace MatchstickAndInk
 
         private void Update()
         {
-            HandleGuideHotkeys();
+            HandleHotkeys();
 
             if (GameManager.Instance != null && _lastDisplayedHalfHearts != GameManager.Instance.CurrentHalfHearts)
             {
@@ -301,13 +359,15 @@ namespace MatchstickAndInk
             if (statusHintText != null && (GameManager.Instance == null || !GameManager.Instance.IsLevelCompleted))
             {
                 statusHintText.text = lumaActive
-                    ? "Aktif: LUMA (Nox arkanda süzülüyor)  |  [E] Bloom  |  [Space] Zıpla/Süzül  |  [Tab] Nox"
-                    : "Aktif: NOX (Luma arkanda süzülüyor)  |  [E] Ignite |  [Shift] Slide/Dash   |  [Tab] Luma";
+                    ? "Aktif: LUMA (Nox süzülüyor)  |  [E] Bloom  |  [Space] Zıpla/Süzül  |  [Tab] Nox  |  [Esc] Menü"
+                    : "Aktif: NOX (Luma süzülüyor)  |  [E] Ignite |  [Shift] Slide/Dash   |  [Tab] Luma  |  [Esc] Menü";
             }
         }
 
         private void HandleLevelCompleted()
         {
+            SetPauseVisible(false);
+            SetGuideVisible(false);
             _targetEnergy = 1f;
             if (GameManager.Instance == null) return;
 
@@ -384,6 +444,28 @@ namespace MatchstickAndInk
             }
         }
 
+        private void OnClickRestartLevel()
+        {
+            _pauseVisible = false;
+            _guideVisible = false;
+            SyncTimeScale();
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.RestartCurrentLevel();
+            }
+        }
+
+        private void OnClickPauseMainMenu()
+        {
+            _pauseVisible = false;
+            _guideVisible = false;
+            SyncTimeScale();
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.LoadMainMenu();
+            }
+        }
+
         private void OnClickLumaPortrait()
         {
             if (characterSwitcher != null)
@@ -415,42 +497,183 @@ namespace MatchstickAndInk
             SetGuideVisible(false);
         }
 
+        public void TogglePause()
+        {
+            if (pausePanel == null) return;
+            SetPauseVisible(!_pauseVisible);
+        }
+
+        public void OpenPause()
+        {
+            SetPauseVisible(true);
+        }
+
+        public void ClosePause()
+        {
+            SetPauseVisible(false);
+        }
+
         private void SetGuideVisible(bool visible)
         {
+            if (visible && _pauseVisible)
+            {
+                _pauseVisible = false;
+                if (pausePanel != null) pausePanel.SetActive(false);
+            }
             _guideVisible = visible;
             if (guidePanel != null)
             {
                 guidePanel.SetActive(visible);
             }
-            Time.timeScale = visible ? 0f : 1f;
+            SyncTimeScale();
         }
 
-        private void HandleGuideHotkeys()
+        private void SetPauseVisible(bool visible)
         {
-            if (guidePanel == null) return;
+            if (visible && _guideVisible)
+            {
+                _guideVisible = false;
+                if (guidePanel != null) guidePanel.SetActive(false);
+            }
+            _pauseVisible = visible;
+            if (pausePanel != null)
+            {
+                pausePanel.SetActive(visible);
+            }
+            if (visible)
+            {
+                SyncAudioUiFromPlayer();
+            }
+            SyncTimeScale();
+        }
 
+        private void SyncTimeScale()
+        {
+            Time.timeScale = (_guideVisible || _pauseVisible) ? 0f : 1f;
+        }
+
+        private void SyncAudioUiFromPlayer()
+        {
+            float musicVol = BackgroundMusicPlayer.Instance != null
+                ? BackgroundMusicPlayer.Instance.Volume
+                : BackgroundMusicPlayer.SavedMusicVolume;
+            float sfxVol = BackgroundMusicPlayer.Instance != null
+                ? BackgroundMusicPlayer.Instance.SfxVolume
+                : BackgroundMusicPlayer.SavedSfxVolume;
+            bool muted = BackgroundMusicPlayer.Instance != null
+                ? BackgroundMusicPlayer.Instance.IsMuted
+                : BackgroundMusicPlayer.SavedMuted;
+
+            if (musicVolumeSlider != null)
+                musicVolumeSlider.SetValueWithoutNotify(musicVol);
+            if (sfxVolumeSlider != null)
+                sfxVolumeSlider.SetValueWithoutNotify(sfxVol);
+
+            if (musicVolumeValueText != null)
+                musicVolumeValueText.text = $"%{Mathf.RoundToInt(musicVol * 100f)}";
+            if (sfxVolumeValueText != null)
+                sfxVolumeValueText.text = $"%{Mathf.RoundToInt(sfxVol * 100f)}";
+            if (muteToggleLabel != null)
+                muteToggleLabel.text = muted ? "SES: KAPALI" : "SES: AÇIK";
+        }
+
+        private void HandleMusicSliderChanged(float val)
+        {
+            float clamped = Mathf.Clamp01(val);
+            if (BackgroundMusicPlayer.Instance != null)
+            {
+                BackgroundMusicPlayer.Instance.SetVolume(clamped);
+            }
+            else
+            {
+                PlayerPrefs.SetFloat("MI_MusicVolume", clamped);
+                PlayerPrefs.Save();
+            }
+
+            if (musicVolumeValueText != null)
+                musicVolumeValueText.text = $"%{Mathf.RoundToInt(clamped * 100f)}";
+        }
+
+        private void HandleSfxSliderChanged(float val)
+        {
+            float clamped = Mathf.Clamp01(val);
+            if (BackgroundMusicPlayer.Instance != null)
+            {
+                BackgroundMusicPlayer.Instance.SetSfxVolume(clamped);
+            }
+            else
+            {
+                PlayerPrefs.SetFloat("MI_SfxVolume", clamped);
+                PlayerPrefs.Save();
+            }
+
+            if (sfxVolumeValueText != null)
+                sfxVolumeValueText.text = $"%{Mathf.RoundToInt(clamped * 100f)}";
+        }
+
+        private void OnClickToggleMute()
+        {
+            bool nextMuted;
+            if (BackgroundMusicPlayer.Instance != null)
+            {
+                nextMuted = !BackgroundMusicPlayer.Instance.IsMuted;
+                BackgroundMusicPlayer.Instance.SetMuted(nextMuted);
+            }
+            else
+            {
+                nextMuted = !BackgroundMusicPlayer.SavedMuted;
+                PlayerPrefs.SetInt("MI_AudioMuted", nextMuted ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+
+            SyncAudioUiFromPlayer();
+        }
+
+        private void HandleHotkeys()
+        {
             bool hPressed = false;
-            bool closePressed = false;
+            bool escPressed = false;
+            bool enterPressed = false;
+            bool rPressed = false;
 #if ENABLE_INPUT_SYSTEM
             Keyboard kb = Keyboard.current;
             if (kb != null)
             {
                 if (kb.hKey.wasPressedThisFrame) hPressed = true;
-                if (kb.escapeKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
-                    closePressed = true;
+                if (kb.escapeKey.wasPressedThisFrame) escPressed = true;
+                if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) enterPressed = true;
+                if (kb.rKey.wasPressedThisFrame) rPressed = true;
             }
 #else
             if (Input.GetKeyDown(KeyCode.H)) hPressed = true;
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
-                closePressed = true;
+            if (Input.GetKeyDown(KeyCode.Escape)) escPressed = true;
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) enterPressed = true;
+            if (Input.GetKeyDown(KeyCode.R)) rPressed = true;
 #endif
-            if (hPressed)
+            bool levelCompleted = GameManager.Instance != null && GameManager.Instance.IsLevelCompleted;
+
+            if (hPressed && guidePanel != null)
             {
                 ToggleGuide();
             }
-            else if (_guideVisible && closePressed)
+            else if (escPressed)
+            {
+                if (_guideVisible)
+                {
+                    CloseGuide();
+                }
+                else if (!levelCompleted && pausePanel != null)
+                {
+                    TogglePause();
+                }
+            }
+            else if (_guideVisible && enterPressed)
             {
                 CloseGuide();
+            }
+            else if (rPressed && !levelCompleted && !_guideVisible)
+            {
+                OnClickRestartLevel();
             }
         }
     }
