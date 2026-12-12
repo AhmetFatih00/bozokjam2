@@ -80,6 +80,7 @@ namespace MatchstickAndInk
                 if (fullHealOnActivate)
                 {
                     GameManager.Instance.FullHeal();
+                    GameManager.Instance.RefillAbilityEnergy();
                 }
 
                 if (isLevelGoal)

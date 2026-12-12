@@ -69,12 +69,11 @@ namespace MatchstickAndInk
         protected override void OnAbilityPressed()
         {
             if (_abilityCooldownTimer > 0f) return;
-            _abilityCooldownTimer = abilityCooldown;
 
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.ConsumeAbilityEnergy(abilityEnergyCost);
-            }
+            if (GameManager.Instance != null && !GameManager.Instance.TryConsumeAbilityEnergy(abilityEnergyCost))
+                return;
+
+            _abilityCooldownTimer = abilityCooldown;
 
             ImpulseVisualScale(new Vector2(1.14f, 1.12f));
             if (SheetAnimator != null)
@@ -87,7 +86,7 @@ namespace MatchstickAndInk
                 Instantiate(bloomVfxPrefab, transform.position, Quaternion.identity);
             }
 
-            // 1. Trigger nearby FloraSprouts and LanternCheckpoints.
+            // 1. Trigger nearby FloraSprouts and LanternCheckpoints (and reject Nox-only rune switches).
             Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, abilityRadius);
             for (int i = 0; i < hits.Length; i++)
             {
@@ -98,6 +97,15 @@ namespace MatchstickAndInk
                 if (interactable != null && interactable.CanLumaInteract())
                 {
                     interactable.OnLumaBloomCast(this);
+                }
+                else
+                {
+                    SpiritRuneSwitch sw = hits[i].GetComponent<SpiritRuneSwitch>();
+                    if (sw == null) sw = hits[i].GetComponentInParent<SpiritRuneSwitch>();
+                    if (sw != null && !sw.IsActivated && sw.RequiredSpirit != SpiritRuneSwitch.SwitchSpirit.LumaBloom)
+                    {
+                        sw.PlayWrongSpiritFeedback();
+                    }
                 }
 
                 // 2. Heal shared health when close to Nox and hurt.

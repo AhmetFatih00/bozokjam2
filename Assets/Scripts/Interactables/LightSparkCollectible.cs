@@ -62,7 +62,8 @@ namespace MatchstickAndInk
         {
             if (_collected || other == null) return;
 
-            CharacterBase character = other.GetComponent<CharacterBase>() ?? other.GetComponentInParent<CharacterBase>();
+            CharacterBase character = other.GetComponent<CharacterBase>();
+            if (character == null) character = other.GetComponentInParent<CharacterBase>();
             if (character == null || character.IsCompanionGliding) return;
 
             _collected = true;
@@ -77,6 +78,7 @@ namespace MatchstickAndInk
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.CollectSpark();
+                GameManager.Instance.RestoreAbilityEnergy(25f);
             }
 
             StartCoroutine(CollectRoutine());

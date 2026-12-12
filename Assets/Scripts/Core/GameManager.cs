@@ -23,6 +23,8 @@ namespace MatchstickAndInk
 
         [Header("Ability Energy Bar")]
         [SerializeField] private float maxAbilityEnergy = 100f;
+        [SerializeField] private float energyRegenDelay = 1.6f;
+        [SerializeField] private float energyRegenRate = 10f;
 
         [Header("Level Info & Progression")]
         [SerializeField] private int levelNumber = 1;
@@ -37,6 +39,7 @@ namespace MatchstickAndInk
         [SerializeField] private Vector3 noxSpawnOffset = new Vector3(-1.4f, 0f, 0f);
 
         private Vector3 _currentCheckpointPos;
+        private float _energyRegenCooldown;
 
         public int MaxHalfHearts => maxHalfHearts;
         public int CurrentHalfHearts { get; private set; }
@@ -55,6 +58,7 @@ namespace MatchstickAndInk
 
         public event Action<int, int> OnHealthChanged;
         public event Action<float, float> OnAbilityEnergyChanged;
+        public event Action OnAbilityEnergyInsufficient;
         public event Action<int, int> OnSparksChanged;
         public event Action<Vector3> OnCheckpointChanged;
         public event Action OnLevelCompleted;
@@ -98,6 +102,19 @@ namespace MatchstickAndInk
             if (!IsLevelCompleted)
             {
                 LevelElapsedTime += Time.deltaTime;
+
+                if (CurrentAbilityEnergy < maxAbilityEnergy)
+                {
+                    if (_energyRegenCooldown > 0f)
+                    {
+                        _energyRegenCooldown = Mathf.Max(0f, _energyRegenCooldown - Time.deltaTime);
+                    }
+                    else if (energyRegenRate > 0f)
+                    {
+                        CurrentAbilityEnergy = Mathf.Min(maxAbilityEnergy, CurrentAbilityEnergy + energyRegenRate * Time.deltaTime);
+                        OnAbilityEnergyChanged?.Invoke(CurrentAbilityEnergy, maxAbilityEnergy);
+                    }
+                }
             }
         }
 
@@ -137,15 +154,44 @@ namespace MatchstickAndInk
             Heal(maxHalfHearts);
         }
 
+        public bool HasAbilityEnergy(float cost) => CurrentAbilityEnergy + 0.001f >= cost;
+
+        public bool TryConsumeAbilityEnergy(float amount)
+        {
+            if (IsLevelCompleted) return false;
+            if (amount <= 0f) return true;
+
+            if (CurrentAbilityEnergy + 0.001f < amount)
+            {
+                OnAbilityEnergyInsufficient?.Invoke();
+                return false;
+            }
+
+            CurrentAbilityEnergy = Mathf.Max(0f, CurrentAbilityEnergy - amount);
+            _energyRegenCooldown = energyRegenDelay;
+            OnAbilityEnergyChanged?.Invoke(CurrentAbilityEnergy, maxAbilityEnergy);
+            return true;
+        }
+
         public void ConsumeAbilityEnergy(float amount)
         {
-            if (IsLevelCompleted || amount <= 0f) return;
-            CurrentAbilityEnergy = Mathf.Max(0f, CurrentAbilityEnergy - amount);
-            OnAbilityEnergyChanged?.Invoke(CurrentAbilityEnergy, maxAbilityEnergy);
+            TryConsumeAbilityEnergy(amount);
+        }
+
+        public void RestoreAbilityEnergy(float amount)
+        {
+            if (amount <= 0f) return;
+            float previous = CurrentAbilityEnergy;
+            CurrentAbilityEnergy = Mathf.Min(maxAbilityEnergy, CurrentAbilityEnergy + amount);
+            if (!Mathf.Approximately(CurrentAbilityEnergy, previous))
+            {
+                OnAbilityEnergyChanged?.Invoke(CurrentAbilityEnergy, maxAbilityEnergy);
+            }
         }
 
         public void RefillAbilityEnergy()
         {
+            _energyRegenCooldown = 0f;
             CurrentAbilityEnergy = maxAbilityEnergy;
             OnAbilityEnergyChanged?.Invoke(CurrentAbilityEnergy, maxAbilityEnergy);
         }

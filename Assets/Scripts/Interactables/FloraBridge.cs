@@ -57,7 +57,8 @@ namespace MatchstickAndInk
 
         public void OnLumaBloomCast(LumaController luma)
         {
-            if (!CanLumaInteract()) return;
+            if (luma == null || !luma.IsControlActive || luma.IsCompanionGliding || !CanLumaInteract())
+                return;
             StartCoroutine(GrowBridgeRoutine());
         }
 

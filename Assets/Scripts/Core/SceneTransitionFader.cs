@@ -39,7 +39,6 @@ namespace MatchstickAndInk
             GameObject go = new GameObject("SceneTransitionFader");
             Instance = go.AddComponent<SceneTransitionFader>();
             DontDestroyOnLoad(go);
-            Instance.BuildOverlay();
             return Instance;
         }
 
@@ -65,11 +64,15 @@ namespace MatchstickAndInk
 
         private void BuildOverlay()
         {
-            Canvas canvas = gameObject.AddComponent<Canvas>();
+            if (_overlayImage != null) return;
+
+            Canvas canvas = GetComponent<Canvas>();
+            if (canvas == null) canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 999;
 
-            CanvasScaler scaler = gameObject.AddComponent<CanvasScaler>();
+            CanvasScaler scaler = GetComponent<CanvasScaler>();
+            if (scaler == null) scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
 
@@ -89,6 +92,7 @@ namespace MatchstickAndInk
         private void BeginLoad(string sceneName, int buildIndex)
         {
             if (_isTransitioning) return;
+            if (_overlayImage == null) BuildOverlay();
             StartCoroutine(TransitionRoutine(sceneName, buildIndex));
         }
 
