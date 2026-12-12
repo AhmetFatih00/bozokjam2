@@ -49,6 +49,7 @@ namespace MatchstickAndInk
         public float MaxAbilityEnergy => maxAbilityEnergy;
         public float CurrentAbilityEnergy { get; private set; }
         public float NormalizedAbilityEnergy => maxAbilityEnergy > 0.01f ? Mathf.Clamp01(CurrentAbilityEnergy / maxAbilityEnergy) : 0f;
+        public bool IsResonanceReady => !IsLevelCompleted && CurrentAbilityEnergy + 0.01f >= maxAbilityEnergy;
         public int LevelNumber => levelNumber;
         public int TotalLevels => totalLevels;
         public string LevelDisplayName => levelDisplayName;
@@ -67,6 +68,7 @@ namespace MatchstickAndInk
         public event Action OnAbilityEnergyInsufficient;
         public event Action<int, int> OnSparksChanged;
         public event Action<Vector3> OnCheckpointChanged;
+        public event Action<Vector3> OnCharactersRespawned;
         public event Action OnLevelCompleted;
 
         private void Awake()
@@ -162,6 +164,11 @@ namespace MatchstickAndInk
 
         public bool HasAbilityEnergy(float cost) => CurrentAbilityEnergy + 0.001f >= cost;
 
+        public void NotifyAbilityEnergyInsufficient()
+        {
+            OnAbilityEnergyInsufficient?.Invoke();
+        }
+
         public bool TryConsumeAbilityEnergy(float amount)
         {
             if (IsLevelCompleted) return false;
@@ -227,6 +234,8 @@ namespace MatchstickAndInk
             {
                 characterSwitcher.Nox.TeleportTo(_currentCheckpointPos + noxSpawnOffset + new Vector3(-0.2f, 1.45f, 0f));
             }
+
+            OnCharactersRespawned?.Invoke(_currentCheckpointPos);
         }
 
         public void CompleteLevel()

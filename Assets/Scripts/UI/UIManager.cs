@@ -42,6 +42,18 @@ namespace MatchstickAndInk
         [SerializeField] private Color energyMidColor = new Color(0.24f, 0.58f, 0.98f, 1f);
         [SerializeField] private Color energyLowColor = new Color(0.98f, 0.72f, 0.36f, 1f);
 
+        [Header("Resonance Eclipse & Chase Warning HUD")]
+        [SerializeField] private Image eclipseScreenOverlay;
+        [SerializeField] private TMP_Text tetherReadyHintText;
+        [SerializeField] private Image inkFloodWarningOverlay;
+        [SerializeField] private GameObject inkFloodBarRoot;
+        [SerializeField] private Image inkFloodBarFillImage;
+        [SerializeField] private Image inkFloodBarFrameImage;
+        [SerializeField] private TMP_Text inkFloodBarLabelText;
+        [SerializeField] private Color floodFarColor = new Color(0.56f, 0.66f, 0.90f, 0.96f);
+        [SerializeField] private Color floodMidColor = new Color(0.58f, 0.36f, 0.86f, 1f);
+        [SerializeField] private Color floodNearColor = new Color(0.92f, 0.30f, 0.48f, 1f);
+
         [Header("Mobile Touch Controls")]
         [SerializeField] private GameObject mobileControlsRoot;
         [SerializeField] private bool showMobileControlsOnStart;
@@ -101,6 +113,10 @@ namespace MatchstickAndInk
         private RectTransform _tetherBarFrameRt;
         private Image _tetherBarFrameImg;
         private Vector2 _tetherBarBasePos;
+        private bool _lastEclipseReadyState;
+        private float _eclipseOverlayWeight;
+        private float _inkFloodWarningWeight;
+        private float _displayedFloodProximity;
 
         public bool IsPaused => _pauseVisible || _guideVisible;
 
@@ -134,6 +150,29 @@ namespace MatchstickAndInk
                 levelIntroCanvasGroup.interactable = false;
                 levelIntroCanvasGroup.gameObject.SetActive(false);
             }
+            if (eclipseScreenOverlay != null)
+            {
+                eclipseScreenOverlay.raycastTarget = false;
+                Color c = eclipseScreenOverlay.color;
+                c.a = 0f;
+                eclipseScreenOverlay.color = c;
+            }
+            if (inkFloodWarningOverlay != null)
+            {
+                inkFloodWarningOverlay.raycastTarget = false;
+                Color c = inkFloodWarningOverlay.color;
+                c.a = 0f;
+                inkFloodWarningOverlay.color = c;
+            }
+            if (tetherReadyHintText != null)
+            {
+                tetherReadyHintText.gameObject.SetActive(false);
+            }
+            if (inkFloodBarFillImage != null)
+            {
+                inkFloodBarFillImage.fillAmount = 0f;
+                inkFloodBarFillImage.color = floodFarColor;
+            }
             if (tetherFillImage != null)
             {
                 tetherFillImage.fillAmount = 1f;
@@ -160,6 +199,10 @@ namespace MatchstickAndInk
             if (characterSwitcher != null)
             {
                 characterSwitcher.OnActiveCharacterChanged += UpdatePortraits;
+            }
+            if (ResonanceEclipseController.Instance != null)
+            {
+                ResonanceEclipseController.Instance.OnEclipseScreenTintChanged += HandleEclipseScreenTintChanged;
             }
 
             if (lumaPortraitButton != null)
@@ -217,6 +260,10 @@ namespace MatchstickAndInk
             if (characterSwitcher != null)
             {
                 characterSwitcher.OnActiveCharacterChanged -= UpdatePortraits;
+            }
+            if (ResonanceEclipseController.Instance != null)
+            {
+                ResonanceEclipseController.Instance.OnEclipseScreenTintChanged -= HandleEclipseScreenTintChanged;
             }
 
             if (lumaPortraitButton != null)
@@ -315,6 +362,11 @@ namespace MatchstickAndInk
             {
                 UpdatePortraits(characterSwitcher.ActiveCharacter);
             }
+            if (ResonanceEclipseController.Instance != null)
+            {
+                ResonanceEclipseController.Instance.OnEclipseScreenTintChanged -= HandleEclipseScreenTintChanged;
+                ResonanceEclipseController.Instance.OnEclipseScreenTintChanged += HandleEclipseScreenTintChanged;
+            }
 
             SyncAudioUiFromPlayer();
 
@@ -341,6 +393,20 @@ namespace MatchstickAndInk
                     ? Color.Lerp(energyMidColor, energyFullColor, (_displayedEnergy - 0.5f) * 2f)
                     : Color.Lerp(energyLowColor, energyMidColor, _displayedEnergy * 2f);
 
+                bool eclipseReady = GameManager.Instance != null && GameManager.Instance.IsResonanceReady;
+                if (eclipseReady != _lastEclipseReadyState)
+                {
+                    _lastEclipseReadyState = eclipseReady;
+                    if (tetherReadyHintText != null)
+                    {
+                        tetherReadyHintText.gameObject.SetActive(eclipseReady);
+                    }
+                    if (characterSwitcher != null && characterSwitcher.ActiveCharacter != null)
+                    {
+                        UpdatePortraits(characterSwitcher.ActiveCharacter);
+                    }
+                }
+
                 if (_energyEmptyFlashTimer > 0f)
                 {
                     _energyEmptyFlashTimer = Mathf.Max(0f, _energyEmptyFlashTimer - Time.unscaledDeltaTime);
@@ -364,7 +430,82 @@ namespace MatchstickAndInk
                 }
                 else
                 {
-                    tetherFillImage.color = baseColor;
+                    if (eclipseReady)
+                    {
+                        float shimmer = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4.2f);
+                        tetherFillImage.color = Color.Lerp(baseColor, new Color(1.0f, 0.88f, 0.48f, 1f), shimmer * 0.45f);
+                        if (_tetherBarFrameImg != null)
+                        {
+                            _tetherBarFrameImg.color = Color.Lerp(Color.white, new Color(1.0f, 0.94f, 0.72f, 1f), shimmer * 0.45f);
+                        }
+                    }
+                    else
+                    {
+                        tetherFillImage.color = baseColor;
+                        if (_tetherBarFrameImg != null && _tetherBarFrameImg.color != Color.white)
+                        {
+                            _tetherBarFrameImg.color = Color.white;
+                        }
+                    }
+                }
+            }
+
+            if (tetherReadyHintText != null && tetherReadyHintText.gameObject.activeSelf)
+            {
+                float pulse = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 4.2f);
+                Color tc = tetherReadyHintText.color;
+                tc.a = pulse;
+                tetherReadyHintText.color = tc;
+            }
+
+            if (inkFloodWarningOverlay != null)
+            {
+                if (_inkFloodWarningWeight > 0.001f)
+                {
+                    float wavePulse = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 6.5f);
+                    Color wc = inkFloodWarningOverlay.color;
+                    wc.a = Mathf.Clamp01(_inkFloodWarningWeight * 0.34f * wavePulse);
+                    inkFloodWarningOverlay.color = wc;
+                }
+                else if (inkFloodWarningOverlay.color.a > 0.001f)
+                {
+                    Color wc = inkFloodWarningOverlay.color;
+                    wc.a = 0f;
+                    inkFloodWarningOverlay.color = wc;
+                }
+            }
+
+            if (inkFloodBarFillImage != null)
+            {
+                _displayedFloodProximity = Mathf.MoveTowards(_displayedFloodProximity, _inkFloodWarningWeight, 2.8f * Time.deltaTime);
+                float fill = Mathf.Clamp01(_displayedFloodProximity);
+                inkFloodBarFillImage.fillAmount = fill;
+
+                Color targetFillCol = fill < 0.5f
+                    ? Color.Lerp(floodFarColor, floodMidColor, fill * 2f)
+                    : Color.Lerp(floodMidColor, floodNearColor, (fill - 0.5f) * 2f);
+
+                if (fill > 0.72f)
+                {
+                    float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7.5f);
+                    targetFillCol = Color.Lerp(targetFillCol, new Color(1.0f, 0.56f, 0.68f, 1f), pulse * 0.35f);
+                    if (inkFloodBarFrameImage != null)
+                    {
+                        inkFloodBarFrameImage.color = Color.Lerp(Color.white, new Color(0.95f, 0.66f, 0.90f, 1f), pulse * 0.55f);
+                    }
+                }
+                else if (inkFloodBarFrameImage != null && inkFloodBarFrameImage.color != Color.white)
+                {
+                    inkFloodBarFrameImage.color = Color.white;
+                }
+
+                inkFloodBarFillImage.color = targetFillCol;
+
+                if (inkFloodBarLabelText != null)
+                {
+                    inkFloodBarLabelText.text = fill >= 0.76f
+                        ? "MÜREKKEP DALGASI  ·  TEHLİKE! KAÇ!"
+                        : (fill >= 0.42f ? "MÜREKKEP DALGASI  ·  YAKLAŞIYOR" : "MÜREKKEP DALGASI  ·  UZAK");
                 }
             }
 
@@ -383,6 +524,51 @@ namespace MatchstickAndInk
         private void HandleAbilityEnergyInsufficient()
         {
             _energyEmptyFlashTimer = 0.38f;
+        }
+
+        private void HandleEclipseScreenTintChanged(float weight)
+        {
+            _eclipseOverlayWeight = Mathf.Clamp01(weight);
+            if (eclipseScreenOverlay != null)
+            {
+                Color c = Color.Lerp(
+                    new Color(0.76f, 0.52f, 0.96f, 1f),
+                    new Color(1.0f, 0.84f, 0.46f, 1f),
+                    0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f));
+                c.a = _eclipseOverlayWeight * 0.28f;
+                eclipseScreenOverlay.color = c;
+            }
+        }
+
+        public void SetInkFloodWarning(float normalizedProximity)
+        {
+            _inkFloodWarningWeight = Mathf.Clamp01(normalizedProximity);
+            if (inkFloodBarRoot != null && !inkFloodBarRoot.activeSelf)
+            {
+                inkFloodBarRoot.SetActive(true);
+            }
+            if (inkFloodWarningOverlay != null && _inkFloodWarningWeight <= 0.001f)
+            {
+                Color wc = inkFloodWarningOverlay.color;
+                wc.a = 0f;
+                inkFloodWarningOverlay.color = wc;
+            }
+        }
+
+        public void HideInkFloodBar()
+        {
+            _inkFloodWarningWeight = 0f;
+            _displayedFloodProximity = 0f;
+            if (inkFloodBarRoot != null)
+            {
+                inkFloodBarRoot.SetActive(false);
+            }
+            if (inkFloodWarningOverlay != null)
+            {
+                Color wc = inkFloodWarningOverlay.color;
+                wc.a = 0f;
+                inkFloodWarningOverlay.color = wc;
+            }
         }
 
         private void HandleSparksChanged(int collected, int total)
@@ -442,9 +628,12 @@ namespace MatchstickAndInk
 
             if (statusHintText != null && (GameManager.Instance == null || !GameManager.Instance.IsLevelCompleted))
             {
-                statusHintText.text = lumaActive
+                string eclipseSuffix = (GameManager.Instance != null && GameManager.Instance.IsResonanceReady)
+                    ? "  |  <color=#FFE078>[R] Tutulma!</color>"
+                    : "";
+                statusHintText.text = (lumaActive
                     ? "Aktif: LUMA (Nox süzülüyor)  |  [E] Bloom  |  [Space] Zıpla/Süzül  |  [Tab] Nox  |  [Esc] Menü"
-                    : "Aktif: NOX (Luma süzülüyor)  |  [E] Ignite |  [Shift] Slide/Dash   |  [Tab] Luma  |  [Esc] Menü";
+                    : "Aktif: NOX (Luma süzülüyor)  |  [E] Ignite |  [Shift] Slide/Dash   |  [Tab] Luma  |  [Esc] Menü") + eclipseSuffix;
             }
         }
 
@@ -452,6 +641,7 @@ namespace MatchstickAndInk
         {
             SetPauseVisible(false);
             SetGuideVisible(false);
+            HideInkFloodBar();
             _targetEnergy = 1f;
             if (GameManager.Instance == null) return;
 
@@ -789,7 +979,7 @@ namespace MatchstickAndInk
             bool hPressed = false;
             bool escPressed = false;
             bool enterPressed = false;
-            bool rPressed = false;
+            bool quickRestartPressed = false;
 #if ENABLE_INPUT_SYSTEM
             Keyboard kb = Keyboard.current;
             if (kb != null)
@@ -797,13 +987,13 @@ namespace MatchstickAndInk
                 if (kb.hKey.wasPressedThisFrame) hPressed = true;
                 if (kb.escapeKey.wasPressedThisFrame) escPressed = true;
                 if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) enterPressed = true;
-                if (kb.rKey.wasPressedThisFrame) rPressed = true;
+                if (kb.f5Key.wasPressedThisFrame) quickRestartPressed = true;
             }
 #else
             if (Input.GetKeyDown(KeyCode.H)) hPressed = true;
             if (Input.GetKeyDown(KeyCode.Escape)) escPressed = true;
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) enterPressed = true;
-            if (Input.GetKeyDown(KeyCode.R)) rPressed = true;
+            if (Input.GetKeyDown(KeyCode.F5)) quickRestartPressed = true;
 #endif
             bool levelCompleted = GameManager.Instance != null && GameManager.Instance.IsLevelCompleted;
 
@@ -826,7 +1016,7 @@ namespace MatchstickAndInk
             {
                 CloseGuide();
             }
-            else if (rPressed && !levelCompleted && !_guideVisible)
+            else if (quickRestartPressed && !levelCompleted && !_guideVisible)
             {
                 OnClickRestartLevel();
             }

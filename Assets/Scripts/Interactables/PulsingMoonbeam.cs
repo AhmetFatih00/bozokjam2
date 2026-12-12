@@ -17,6 +17,7 @@ namespace MatchstickAndInk
         [SerializeField] private float phaseOffset = 0f;
 
         private Collider2D _col;
+        private HazardZone _hazardZone;
         private SpriteRenderer _outerSr;
         private SpriteRenderer _coreSr;
         private Light2D _light;
@@ -26,6 +27,7 @@ namespace MatchstickAndInk
         private void Awake()
         {
             _col = GetComponent<Collider2D>();
+            _hazardZone = GetComponent<HazardZone>();
             _outerSr = GetComponent<SpriteRenderer>();
             if (_outerSr != null) _outerBase = _outerSr.color;
 
@@ -41,6 +43,25 @@ namespace MatchstickAndInk
 
         private void Update()
         {
+            if (_hazardZone != null && _hazardZone.IsSuppressed)
+            {
+                if (_col != null) _col.enabled = false;
+                if (_outerSr != null)
+                {
+                    Color c = _outerBase;
+                    c.a = _outerBase.a * 0.12f;
+                    _outerSr.color = c;
+                }
+                if (_coreSr != null)
+                {
+                    Color c = _coreBase;
+                    c.a = _coreBase.a * 0.10f;
+                    _coreSr.color = c;
+                }
+                if (_light != null) _light.intensity = 0.08f;
+                return;
+            }
+
             float cycle = Mathf.Max(0.4f, activeDuration + inactiveDuration);
             float t = Mathf.Repeat(Time.time + phaseOffset, cycle);
             bool isActive = t < activeDuration;
