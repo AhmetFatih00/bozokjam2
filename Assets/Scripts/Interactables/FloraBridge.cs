@@ -6,9 +6,16 @@ namespace MatchstickAndInk
     /// <summary>
     /// Interactive seed/sprout that blooms into a walkable VineBridge when Luma uses Bloom Cast.
     /// </summary>
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
     [RequireComponent(typeof(SpriteRenderer))]
-    public class FloraBridge : MonoBehaviour, ILumaInteractable
+    public partial class FloraBridge : MonoBehaviour, ILumaInteractable
     {
+        private const string OpenSfxResourcePath = "Audio/VineBridgeOpen";
+        private static AudioClip _defaultOpenClip;
+        private static bool _openClipLoaded;
+
         [Header("Sprites & Colliders")]
         [SerializeField] private Sprite sproutSprite;
         [SerializeField] private Sprite bridgeSprite;
@@ -23,6 +30,11 @@ namespace MatchstickAndInk
         [SerializeField] private Vector3 bridgeTargetScale = Vector3.one;
         [SerializeField] private Vector3 bridgeOffset = new Vector3(0f, 0.25f, 0f);
         [SerializeField] private GameObject bloomVfxPrefab;
+
+        [Header("Audio")]
+        [Tooltip("Optional override sound when the vine bridge opens. If empty, automatically loads Resources/Audio/VineBridgeOpen.")]
+        [SerializeField] private AudioClip openSfx;
+        [SerializeField, Range(0f, 1f)] private float openSfxVolume = 0.85f;
 
         private SpriteRenderer _sr;
         private bool _isGrown;
@@ -59,7 +71,31 @@ namespace MatchstickAndInk
         {
             if (luma == null || !luma.IsControlActive || luma.IsCompanionGliding || !CanLumaInteract())
                 return;
+            PlayOpenSfx();
             StartCoroutine(GrowBridgeRoutine());
+        }
+
+        private void PlayOpenSfx()
+        {
+            AudioClip clipToPlay = openSfx;
+            if (clipToPlay == null)
+            {
+                if (!_openClipLoaded)
+                {
+                    _openClipLoaded = true;
+                    _defaultOpenClip = Resources.Load<AudioClip>(OpenSfxResourcePath);
+                    if (_defaultOpenClip == null)
+                    {
+                        Debug.LogWarning($"[FloraBridge] Open AudioClip not found at Resources/{OpenSfxResourcePath}.");
+                    }
+                }
+                clipToPlay = _defaultOpenClip;
+            }
+
+            if (clipToPlay != null)
+            {
+                BackgroundMusicPlayer.PlaySfx(clipToPlay, openSfxVolume);
+            }
         }
 
         private IEnumerator GrowBridgeRoutine()

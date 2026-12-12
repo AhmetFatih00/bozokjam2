@@ -6,8 +6,15 @@ namespace MatchstickAndInk
     /// Nox (The Ink Spirit): fluid agile liquid-ink movement, elastic Bounce Jump, eased Slide/Dash (Shift)
     /// that breaks obstacles on impact, and Ignite (E) to burn WoodenBarriers and DarkBrambles.
     /// </summary>
-    public class NoxController : CharacterBase
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class NoxController : CharacterBase
     {
+        private const string JumpSfxResourcePath = "Audio/NoxJump";
+        private static AudioClip _defaultJumpClip;
+        private static bool _jumpClipLoaded;
+
         [Header("Slide / Dash (Shift)")]
         [SerializeField] private float dashSpeed = 15.5f;
         [SerializeField] private float dashDuration = 0.24f;
@@ -21,6 +28,11 @@ namespace MatchstickAndInk
         [SerializeField] private float igniteCooldown = 0.5f;
         [SerializeField] private float igniteEnergyCost = 15f;
         [SerializeField] private GameObject igniteVfxPrefab;
+
+        [Header("Audio")]
+        [Tooltip("Optional override sound for Nox's jump. If empty, automatically loads Resources/Audio/NoxJump.")]
+        [SerializeField] private AudioClip jumpSfx;
+        [SerializeField, Range(0f, 1f)] private float jumpSfxVolume = 0.85f;
 
         private float _dashTimer;
         private float _dashCooldownTimer;
@@ -100,6 +112,35 @@ namespace MatchstickAndInk
             }
 
             base.HandleActiveFixedUpdate();
+        }
+
+        protected override void PerformJump()
+        {
+            base.PerformJump();
+            PlayJumpSfx();
+        }
+
+        private void PlayJumpSfx()
+        {
+            AudioClip clipToPlay = jumpSfx;
+            if (clipToPlay == null)
+            {
+                if (!_jumpClipLoaded)
+                {
+                    _jumpClipLoaded = true;
+                    _defaultJumpClip = Resources.Load<AudioClip>(JumpSfxResourcePath);
+                    if (_defaultJumpClip == null)
+                    {
+                        Debug.LogWarning($"[NoxController] Jump AudioClip not found at Resources/{JumpSfxResourcePath}.");
+                    }
+                }
+                clipToPlay = _defaultJumpClip;
+            }
+
+            if (clipToPlay != null)
+            {
+                BackgroundMusicPlayer.PlaySfx(clipToPlay, jumpSfxVolume);
+            }
         }
 
         protected override void OnDashPressed()
