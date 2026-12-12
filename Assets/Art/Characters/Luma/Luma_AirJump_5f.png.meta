@@ -1,0 +1,319 @@
+fileFormatVersion: 2
+guid: 2fcd5b6cb365396429ae1ae665db797e
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8762632423323258430
+    second: Luma_AirJump_5f_0
+  - first:
+      213: -2325662908798004678
+    second: Luma_AirJump_5f_1
+  - first:
+      213: 3035645788370629529
+    second: Luma_AirJump_5f_2
+  - first:
+      213: 8270158788304481613
+    second: Luma_AirJump_5f_3
+  - first:
+      213: 951051112951040262
+    second: Luma_AirJump_5f_4
+  - first:
+      213: -5398504304003079711
+    second: Luma_AirJump_5f_5
+  - first:
+      213: -1514558925106741869
+    second: Luma_AirJump_5f_6
+  - first:
+      213: -3592896668659794815
+    second: Luma_AirJump_5f_7
+  - first:
+      213: 5785915723540327909
+    second: Luma_AirJump_5f_8
+  - first:
+      213: -4399841931863685022
+    second: Luma_AirJump_5f_9
+  - first:
+      213: -2722376260452748145
+    second: Luma_AirJump_5f_10
+  - first:
+      213: -1560052253304970770
+    second: Luma_AirJump_5f_11
+  - first:
+      213: 3206735776625715255
+    second: Luma_AirJump_5f_12
+  - first:
+      213: -3279268166413934583
+    second: Luma_AirJump_5f_13
+  - first:
+      213: 9063533851706368147
+    second: Luma_AirJump_5f_14
+  - first:
+      213: 2600364367335980914
+    second: Luma_AirJump_5f_15
+  - first:
+      213: 5268325197805415000
+    second: Luma_AirJump_5f_16
+  - first:
+      213: -2300028162944363540
+    second: Luma_AirJump_5f_17
+  - first:
+      213: -862952053460997151
+    second: Luma_AirJump_5f_18
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Luma_AirJump_5f_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2c40ab9d336fdf840bb76b3c74d7107e
+      internalID: -8762632423323258430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Luma_AirJump_5f_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5483b2f748bbb0941b200b7dea49b055
+      internalID: -2325662908798004678
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Luma_AirJump_5f_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab27b5a61b429674c9765f671ec72037
+      internalID: 3035645788370629529
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Luma_AirJump_5f_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9b108b4f7780ccf41a23f168f6cb58e4
+      internalID: 8270158788304481613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Luma_AirJump_5f_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4daa3b3842a0d904d9cd3bdd80c7e19e
+      internalID: 951051112951040262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 3ac57a1866beb224fba9b7db09510ef7
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Luma_AirJump_5f_0: -8762632423323258430
+      Luma_AirJump_5f_1: -2325662908798004678
+      Luma_AirJump_5f_10: -2722376260452748145
+      Luma_AirJump_5f_11: -1560052253304970770
+      Luma_AirJump_5f_12: 3206735776625715255
+      Luma_AirJump_5f_13: -3279268166413934583
+      Luma_AirJump_5f_14: 9063533851706368147
+      Luma_AirJump_5f_15: 2600364367335980914
+      Luma_AirJump_5f_16: 5268325197805415000
+      Luma_AirJump_5f_17: -2300028162944363540
+      Luma_AirJump_5f_18: -862952053460997151
+      Luma_AirJump_5f_2: 3035645788370629529
+      Luma_AirJump_5f_3: 8270158788304481613
+      Luma_AirJump_5f_4: 951051112951040262
+      Luma_AirJump_5f_5: -5398504304003079711
+      Luma_AirJump_5f_6: -1514558925106741869
+      Luma_AirJump_5f_7: -3592896668659794815
+      Luma_AirJump_5f_8: 5785915723540327909
+      Luma_AirJump_5f_9: -4399841931863685022
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

@@ -1,0 +1,335 @@
+fileFormatVersion: 2
+guid: a3be1597255bda94e85b8d72b4c33787
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3138287920287178147
+    second: Nox_Ignite_5f_0
+  - first:
+      213: -545753714866730389
+    second: Nox_Ignite_5f_1
+  - first:
+      213: 1030499198988513654
+    second: Nox_Ignite_5f_2
+  - first:
+      213: 1488735206029049385
+    second: Nox_Ignite_5f_3
+  - first:
+      213: -4362145271585425961
+    second: Nox_Ignite_5f_4
+  - first:
+      213: -7165360936792629255
+    second: Nox_Ignite_5f_5
+  - first:
+      213: -5344299764365009707
+    second: Nox_Ignite_5f_6
+  - first:
+      213: 7277988297947296741
+    second: Nox_Ignite_5f_7
+  - first:
+      213: -1576375146613961663
+    second: Nox_Ignite_5f_8
+  - first:
+      213: -1609918253075928339
+    second: Nox_Ignite_5f_9
+  - first:
+      213: 6151419045909008066
+    second: Nox_Ignite_5f_10
+  - first:
+      213: 7930431557030576300
+    second: Nox_Ignite_5f_11
+  - first:
+      213: -3801298237678934350
+    second: Nox_Ignite_5f_12
+  - first:
+      213: 7484551760718652625
+    second: Nox_Ignite_5f_13
+  - first:
+      213: 8527448532090079745
+    second: Nox_Ignite_5f_14
+  - first:
+      213: 1716876367339152638
+    second: Nox_Ignite_5f_15
+  - first:
+      213: -6428126483810316715
+    second: Nox_Ignite_5f_16
+  - first:
+      213: -8086606994097180973
+    second: Nox_Ignite_5f_17
+  - first:
+      213: -4468807823511750892
+    second: Nox_Ignite_5f_18
+  - first:
+      213: -6414885676353663045
+    second: Nox_Ignite_5f_19
+  - first:
+      213: -3845581733689057889
+    second: Nox_Ignite_5f_20
+  - first:
+      213: 5241234259179743418
+    second: Nox_Ignite_5f_21
+  - first:
+      213: -934179377034471062
+    second: Nox_Ignite_5f_22
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Nox_Ignite_5f_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 04361c21ee5c38d429f1c283a26030ef
+      internalID: -3138287920287178147
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nox_Ignite_5f_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8fa3653d5c0d9f84c97d6718c0803c59
+      internalID: -545753714866730389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nox_Ignite_5f_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: baa2f866a6c5d4d4c912b38fee1c894a
+      internalID: 1030499198988513654
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nox_Ignite_5f_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a7494f0dc350b7044a0bab594bfa015a
+      internalID: 1488735206029049385
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Nox_Ignite_5f_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.0625}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 72dc7977d5c3edc48a613e028ef26ac5
+      internalID: -4362145271585425961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: ec22b1eeab6bb5742a81b9f0409c6239
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Nox_Ignite_5f_0: -3138287920287178147
+      Nox_Ignite_5f_1: -545753714866730389
+      Nox_Ignite_5f_10: 6151419045909008066
+      Nox_Ignite_5f_11: 7930431557030576300
+      Nox_Ignite_5f_12: -3801298237678934350
+      Nox_Ignite_5f_13: 7484551760718652625
+      Nox_Ignite_5f_14: 8527448532090079745
+      Nox_Ignite_5f_15: 1716876367339152638
+      Nox_Ignite_5f_16: -6428126483810316715
+      Nox_Ignite_5f_17: -8086606994097180973
+      Nox_Ignite_5f_18: -4468807823511750892
+      Nox_Ignite_5f_19: -6414885676353663045
+      Nox_Ignite_5f_2: 1030499198988513654
+      Nox_Ignite_5f_20: -3845581733689057889
+      Nox_Ignite_5f_21: 5241234259179743418
+      Nox_Ignite_5f_22: -934179377034471062
+      Nox_Ignite_5f_3: 1488735206029049385
+      Nox_Ignite_5f_4: -4362145271585425961
+      Nox_Ignite_5f_5: -7165360936792629255
+      Nox_Ignite_5f_6: -5344299764365009707
+      Nox_Ignite_5f_7: 7277988297947296741
+      Nox_Ignite_5f_8: -1576375146613961663
+      Nox_Ignite_5f_9: -1609918253075928339
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}

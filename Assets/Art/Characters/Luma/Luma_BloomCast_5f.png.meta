@@ -1,0 +1,331 @@
+fileFormatVersion: 2
+guid: 3ddca5bc1ed2fb143a8da0748e35820b
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6281321803805342013
+    second: Luma_BloomCast_5f_0
+  - first:
+      213: -4726926540831871920
+    second: Luma_BloomCast_5f_1
+  - first:
+      213: 1320734661534149132
+    second: Luma_BloomCast_5f_2
+  - first:
+      213: 577072055036976665
+    second: Luma_BloomCast_5f_3
+  - first:
+      213: 4375713233727456388
+    second: Luma_BloomCast_5f_4
+  - first:
+      213: -3587241745497257250
+    second: Luma_BloomCast_5f_5
+  - first:
+      213: -557957119750744655
+    second: Luma_BloomCast_5f_6
+  - first:
+      213: 8215742071136470546
+    second: Luma_BloomCast_5f_7
+  - first:
+      213: -2772646101400860965
+    second: Luma_BloomCast_5f_8
+  - first:
+      213: 3759586278904828065
+    second: Luma_BloomCast_5f_9
+  - first:
+      213: -6517126186744120914
+    second: Luma_BloomCast_5f_10
+  - first:
+      213: 8215109227236417632
+    second: Luma_BloomCast_5f_11
+  - first:
+      213: -7184529631205540049
+    second: Luma_BloomCast_5f_12
+  - first:
+      213: 477193250468188610
+    second: Luma_BloomCast_5f_13
+  - first:
+      213: 6025174837108315567
+    second: Luma_BloomCast_5f_14
+  - first:
+      213: -4018912633887250125
+    second: Luma_BloomCast_5f_15
+  - first:
+      213: -3258999024266023223
+    second: Luma_BloomCast_5f_16
+  - first:
+      213: -7813576847236564658
+    second: Luma_BloomCast_5f_17
+  - first:
+      213: -9135734023442945833
+    second: Luma_BloomCast_5f_18
+  - first:
+      213: 5047645691247113016
+    second: Luma_BloomCast_5f_19
+  - first:
+      213: -115476631278599184
+    second: Luma_BloomCast_5f_20
+  - first:
+      213: 4776058297101265124
+    second: Luma_BloomCast_5f_21
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Luma_BloomCast_5f_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 86d8c22b19549d1488b3e89e660111d6
+      internalID: 6281321803805342013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Luma_BloomCast_5f_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fd3250bf5bd9151428cf543d3eb74b39
+      internalID: -4726926540831871920
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Luma_BloomCast_5f_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9c1ecc60d0b820e4a8f6db971836ea34
+      internalID: 1320734661534149132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Luma_BloomCast_5f_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0f163729ce233f8498655919c5be00cb
+      internalID: 577072055036976665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Luma_BloomCast_5f_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 87622c8c40474b84a9a057e2ac0a31d7
+      internalID: 4375713233727456388
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 2b3a35aaee33ac442a6f10f0f8602e3b
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Luma_BloomCast_5f_0: 6281321803805342013
+      Luma_BloomCast_5f_1: -4726926540831871920
+      Luma_BloomCast_5f_10: -6517126186744120914
+      Luma_BloomCast_5f_11: 8215109227236417632
+      Luma_BloomCast_5f_12: -7184529631205540049
+      Luma_BloomCast_5f_13: 477193250468188610
+      Luma_BloomCast_5f_14: 6025174837108315567
+      Luma_BloomCast_5f_15: -4018912633887250125
+      Luma_BloomCast_5f_16: -3258999024266023223
+      Luma_BloomCast_5f_17: -7813576847236564658
+      Luma_BloomCast_5f_18: -9135734023442945833
+      Luma_BloomCast_5f_19: 5047645691247113016
+      Luma_BloomCast_5f_2: 1320734661534149132
+      Luma_BloomCast_5f_20: -115476631278599184
+      Luma_BloomCast_5f_21: 4776058297101265124
+      Luma_BloomCast_5f_3: 577072055036976665
+      Luma_BloomCast_5f_4: 4375713233727456388
+      Luma_BloomCast_5f_5: -3587241745497257250
+      Luma_BloomCast_5f_6: -557957119750744655
+      Luma_BloomCast_5f_7: 8215742071136470546
+      Luma_BloomCast_5f_8: -2772646101400860965
+      Luma_BloomCast_5f_9: 3759586278904828065
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
