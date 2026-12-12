@@ -7,9 +7,16 @@ namespace MatchstickAndInk
     /// Shared destructible obstacle for WoodenBarrier and DarkBrambles.
     /// Destroyed by Nox's Ignite (E) or Slide/Dash (Shift); optionally hurts Luma on touch.
     /// </summary>
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
     [RequireComponent(typeof(SpriteRenderer))]
-    public class DestructibleObstacle : MonoBehaviour, INoxDestroyable
+    public partial class DestructibleObstacle : MonoBehaviour, INoxDestroyable
     {
+        private const string BushBreakResourcePath = "Audio/BushBreak";
+        private static AudioClip _defaultBushBreakClip;
+        private static bool _bushBreakClipLoaded;
+
         public enum ObstacleKind
         {
             WoodenBarrier,
@@ -32,6 +39,11 @@ namespace MatchstickAndInk
         [SerializeField] private Color igniteTint = new Color(0.75f, 0.55f, 1.0f, 1f);
         [SerializeField] private GameObject inkSplashVfxPrefab;
         [SerializeField] private GameObject magicBurstVfxPrefab;
+
+        [Header("Audio")]
+        [Tooltip("Optional override sound when destroyed. If empty, DarkBrambles automatically plays Resources/Audio/BushBreak.")]
+        [SerializeField] private AudioClip destroySfx;
+        [SerializeField, Range(0f, 1f)] private float destroySfxVolume = 0.85f;
 
         private SpriteRenderer _sr;
         private bool _isDestroyed;
@@ -64,7 +76,31 @@ namespace MatchstickAndInk
             {
                 GameFeelController.Instance.TriggerImpact(viaDash ? 0.24f : 0.18f, viaDash ? 0.16f : 0.13f, viaDash ? 0.042f : 0.032f);
             }
+            PlayDestroySfx();
             StartCoroutine(BurnAndDestroyRoutine(viaDash));
+        }
+
+        private void PlayDestroySfx()
+        {
+            AudioClip clipToPlay = destroySfx;
+            if (clipToPlay == null && obstacleKind == ObstacleKind.DarkBrambles)
+            {
+                if (!_bushBreakClipLoaded)
+                {
+                    _bushBreakClipLoaded = true;
+                    _defaultBushBreakClip = Resources.Load<AudioClip>(BushBreakResourcePath);
+                    if (_defaultBushBreakClip == null)
+                    {
+                        Debug.LogWarning($"[DestructibleObstacle] Bush break AudioClip not found at Resources/{BushBreakResourcePath}.");
+                    }
+                }
+                clipToPlay = _defaultBushBreakClip;
+            }
+
+            if (clipToPlay != null)
+            {
+                BackgroundMusicPlayer.PlaySfx(clipToPlay, destroySfxVolume);
+            }
         }
 
         private IEnumerator BurnAndDestroyRoutine(bool viaDash)
