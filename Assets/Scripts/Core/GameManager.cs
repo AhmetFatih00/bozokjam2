@@ -214,5 +214,10 @@ namespace MatchstickAndInk
         {
             SceneTransitionFader.LoadSceneWithFade("Level1_Tutorial");
         }
+
+        public void RestartCurrentLevel()
+        {
+            SceneTransitionFader.LoadSceneWithFade(SceneManager.GetActiveScene().name);
+        }
     }
 }
