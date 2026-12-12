@@ -32,7 +32,9 @@ namespace MatchstickAndInk.EditorTools
         private const string Level1ScenePath = "Assets/Scenes/Level1_Tutorial.unity";
         private const string TmpFontAssetPath = "Assets/Fonts/MatchstickUI_SDF.asset";
         private const string SceneVersionKey = "MatchstickInk_Level1Version";
-        private const int CurrentSceneVersion = 13;
+        private const int CurrentSceneVersion = 14;
+        private const string MainMenuVersionKey = "MatchstickInk_MainMenuVersion";
+        private const int CurrentMainMenuVersion = 4;
 
         private enum SegmentKind
         {
@@ -114,10 +116,14 @@ namespace MatchstickAndInk.EditorTools
 
         static MatchstickInkSetup()
         {
-            if (EditorPrefs.GetInt(SceneVersionKey, 0) >= CurrentSceneVersion)
-                return;
-
-            EditorApplication.delayCall += TryAutoBuildLevel1;
+            if (EditorPrefs.GetInt(SceneVersionKey, 0) < CurrentSceneVersion)
+            {
+                EditorApplication.delayCall += TryAutoBuildLevel1;
+            }
+            else if (EditorPrefs.GetInt(MainMenuVersionKey, 0) < CurrentMainMenuVersion)
+            {
+                EditorApplication.delayCall += TryAutoRebuildMainMenu;
+            }
         }
 
         private static void TryAutoBuildLevel1()
@@ -128,7 +134,19 @@ namespace MatchstickAndInk.EditorTools
                 return;
 
             EditorPrefs.SetInt(SceneVersionKey, CurrentSceneVersion);
+            EditorPrefs.SetInt(MainMenuVersionKey, CurrentMainMenuVersion);
             BuildPrefabsAndLevel1();
+        }
+
+        private static void TryAutoRebuildMainMenu()
+        {
+            if (EditorPrefs.GetInt(MainMenuVersionKey, 0) >= CurrentMainMenuVersion)
+                return;
+            if (EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
+                return;
+
+            EditorPrefs.SetInt(MainMenuVersionKey, CurrentMainMenuVersion);
+            RebuildMainMenuOnly();
         }
 
         [MenuItem("Tools/Kibrit ve Mürekkep/1. Configure Art Import Settings & Slice Sprites", priority = 1)]
@@ -248,6 +266,18 @@ namespace MatchstickAndInk.EditorTools
         public static void BuildPrefabsAndLevel1()
         {
             BuildPrefabsAndAllLevels();
+        }
+
+        [MenuItem("Tools/Kibrit ve Mürekkep/3. Rebuild Main Menu Only", priority = 3)]
+        public static void RebuildMainMenuOnly()
+        {
+            AssetDatabase.Refresh();
+            ConfigureAllArtImports();
+            BuildMainMenuScene(MainMenuScenePath);
+            EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[Matchstick & Ink] Rebuilt hand-painted LUMA VE NOX MainMenu scene at " + MainMenuScenePath);
         }
 
         public static void BuildPrefabsAndAllLevels()
@@ -1962,7 +1992,7 @@ namespace MatchstickAndInk.EditorTools
             Camera cam = camGo.AddComponent<Camera>();
             cam.orthographic = true;
             cam.orthographicSize = 5.0f;
-            cam.backgroundColor = new Color(0.68f, 0.76f, 0.90f, 1f);
+            cam.backgroundColor = new Color(0.84f, 0.89f, 0.96f, 1f);
             camGo.AddComponent<UniversalAdditionalCameraData>();
             camGo.AddComponent<AudioListener>();
             camGo.transform.position = new Vector3(0f, 1.5f, -10f);
@@ -1970,13 +2000,8 @@ namespace MatchstickAndInk.EditorTools
             GameObject globalLightGo = new GameObject("Global Light 2D");
             Light2D globalLight = globalLightGo.AddComponent<Light2D>();
             globalLight.lightType = Light2D.LightType.Global;
-            globalLight.color = new Color(0.92f, 0.96f, 1.0f, 1f);
-            globalLight.intensity = 0.95f;
-
-            CreateParallaxHierarchy(camGo.transform,
-                new Color(0.84f, 0.90f, 1.0f, 1f),
-                new Color(0.78f, 0.86f, 0.96f, 1f),
-                new Color(0.88f, 0.94f, 1f, 0.55f));
+            globalLight.color = new Color(0.95f, 0.97f, 1.0f, 1f);
+            globalLight.intensity = 1.0f;
 
             GameObject canvasGo = new GameObject("--- MAIN MENU CANVAS ---");
             Canvas canvas = canvasGo.AddComponent<Canvas>();
@@ -1987,27 +2012,221 @@ namespace MatchstickAndInk.EditorTools
             scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
-            GameObject backdrop = new GameObject("MenuBackdrop");
-            backdrop.transform.SetParent(canvasGo.transform, false);
-            RectTransform bdRt = backdrop.AddComponent<RectTransform>();
-            bdRt.anchorMin = Vector2.zero;
-            bdRt.anchorMax = Vector2.one;
-            bdRt.offsetMin = bdRt.offsetMax = Vector2.zero;
-            Image bdImg = backdrop.AddComponent<Image>();
-            bdImg.color = new Color(0.05f, 0.08f, 0.14f, 0.45f);
-
             TMP_FontAsset uiFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(TmpFontAssetPath) ?? EnsureTmpUiFontAsset();
+
+            Sprite bgSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenu/UI_MainMenu_Background.png");
+            Sprite titleLogoSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenu/UI_MainMenu_TitleLogo.png");
+            Sprite btnPrimaryHover = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenu/UI_MenuBtn_Primary_Hover.png");
+            Sprite btnSecondary = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenu/UI_MenuBtn_Secondary.png");
+            Sprite btnDarkInk = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/MainMenu/UI_MenuBtn_DarkInk.png");
+
+            // 1. Hand-painted full-bleed Main Menu Background
+            GameObject bgGo = new GameObject("MenuBackground");
+            bgGo.transform.SetParent(canvasGo.transform, false);
+            RectTransform bgRt = bgGo.AddComponent<RectTransform>();
+            bgRt.anchorMin = Vector2.zero;
+            bgRt.anchorMax = Vector2.one;
+            bgRt.offsetMin = bgRt.offsetMax = Vector2.zero;
+            Image bgImg = bgGo.AddComponent<Image>();
+            bgImg.sprite = bgSprite;
+            bgImg.color = Color.white;
+            bgImg.raycastTarget = false;
+            AspectRatioFitter bgFitter = bgGo.AddComponent<AspectRatioFitter>();
+            bgFitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            bgFitter.aspectRatio = 16f / 9f;
+
+            // 2. Stylized hand-painted title logo ("LUMA VE NOX"), with text fallback
+            if (titleLogoSprite != null)
+            {
+                GameObject titleLogoGo = new GameObject("MenuTitleLogo");
+                titleLogoGo.transform.SetParent(canvasGo.transform, false);
+                RectTransform logoRt = titleLogoGo.AddComponent<RectTransform>();
+                logoRt.anchorMin = logoRt.anchorMax = new Vector2(0.5f, 1f);
+                logoRt.pivot = new Vector2(0.5f, 1f);
+                logoRt.anchoredPosition = new Vector2(0f, -14f);
+                logoRt.sizeDelta = new Vector2(900f, 196f);
+                Image logoImg = titleLogoGo.AddComponent<Image>();
+                logoImg.sprite = titleLogoSprite;
+                logoImg.preserveAspect = true;
+                logoImg.color = Color.white;
+                logoImg.raycastTarget = false;
+            }
+            else
+            {
+                GameObject titleShadowGo = new GameObject("MenuTitleShadow");
+                titleShadowGo.transform.SetParent(canvasGo.transform, false);
+                RectTransform tsRt = titleShadowGo.AddComponent<RectTransform>();
+                tsRt.anchorMin = tsRt.anchorMax = new Vector2(0.5f, 1f);
+                tsRt.pivot = new Vector2(0.5f, 1f);
+                tsRt.anchoredPosition = new Vector2(3f, -55f);
+                tsRt.sizeDelta = new Vector2(1200f, 110f);
+                CreateUiText(titleShadowGo, uiFont, "LUMA VE NOX", 84, TextAlignmentOptions.Center,
+                    new Color(1f, 1f, 1f, 0.65f), FontStyles.Bold, 0f, false);
+
+                GameObject titleGo = new GameObject("MenuTitleText");
+                titleGo.transform.SetParent(canvasGo.transform, false);
+                RectTransform titleRt = titleGo.AddComponent<RectTransform>();
+                titleRt.anchorMin = titleRt.anchorMax = new Vector2(0.5f, 1f);
+                titleRt.pivot = new Vector2(0.5f, 1f);
+                titleRt.anchoredPosition = new Vector2(0f, -52f);
+                titleRt.sizeDelta = new Vector2(1200f, 110f);
+                CreateUiText(titleGo, uiFont, "LUMA VE NOX", 84, TextAlignmentOptions.Center,
+                    new Color(0.18f, 0.22f, 0.34f, 1f), FontStyles.Bold, 0f, false);
+            }
+
+            // 3. Four hand-painted watercolor buttons stacked in upper-center open sky (above tether)
+            Button startBtn = CreateArtMenuButton(canvasGo.transform, uiFont, "Btn_StartGame", "OYUNA BAŞLA",
+                btnPrimaryHover, null, new Vector2(0f, -210f), new Vector2(440f, 150f),
+                new Color(0.18f, 0.22f, 0.34f, 1f), 28);
+
+            Button levelSelectBtn = CreateArtMenuButton(canvasGo.transform, uiFont, "Btn_LevelSelect", "BÖLÜM SEÇ",
+                btnSecondary, null, new Vector2(0f, -356f), new Vector2(390f, 114f),
+                new Color(0.19f, 0.24f, 0.36f, 1f), 25);
+
+            Button controlsBtn = CreateArtMenuButton(canvasGo.transform, uiFont, "Btn_Controls", "KONTROLLER",
+                btnSecondary, null, new Vector2(0f, -474f), new Vector2(390f, 114f),
+                new Color(0.19f, 0.24f, 0.36f, 1f), 25);
+
+            Button quitBtn = CreateArtMenuButton(canvasGo.transform, uiFont, "Btn_QuitGame", "ÇIKIŞ",
+                btnDarkInk, null, new Vector2(0f, -602f), new Vector2(375f, 134f),
+                new Color(0.93f, 0.95f, 0.99f, 1f), 25);
+
+            // 4. Level Select Modal Panel (all 10 levels)
+            LevelSpec[] levels = GetAllLevelSpecs();
+            GameObject levelSelectPanel = BuildLevelSelectModal(canvasGo.transform, uiFont, levels, btnSecondary, btnDarkInk,
+                out Button[] levelButtons, out string[] levelSceneNames, out Button closeLevelSelectBtn);
+
+            // 5. Controls Guide Modal Panel (reuses existing guide card cleanly)
+            GameObject controlsPanel = CreateModalOverlay(canvasGo.transform, "ControlsModal");
             Sprite lumaPortSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/UI_Portrait_Luma.png");
             Sprite noxPortSp = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/UI/UI_Portrait_Nox.png");
-
-            BuildControlsGuideContent(canvasGo.transform, uiFont, lumaPortSp, noxPortSp, "OYUNA BAŞLA  (Enter)", out Button startBtn);
+            BuildControlsGuideContent(controlsPanel.transform, uiFont, lumaPortSp, noxPortSp, "GERİ  (Esc)", out Button closeControlsBtn);
+            controlsPanel.SetActive(false);
 
             MainMenuController menuCtrl = canvasGo.AddComponent<MainMenuController>();
             SetField(menuCtrl, "startButton", startBtn);
+            SetField(menuCtrl, "levelSelectButton", levelSelectBtn);
+            SetField(menuCtrl, "controlsButton", controlsBtn);
+            SetField(menuCtrl, "quitButton", quitBtn);
             SetField(menuCtrl, "firstLevelSceneName", "Level1_Tutorial");
+            SetField(menuCtrl, "levelSelectPanel", levelSelectPanel);
+            SetField(menuCtrl, "closeLevelSelectButton", closeLevelSelectBtn);
+            SetField(menuCtrl, "levelButtons", levelButtons);
+            SetField(menuCtrl, "levelSceneNames", levelSceneNames);
+            SetField(menuCtrl, "controlsPanel", controlsPanel);
+            SetField(menuCtrl, "closeControlsButton", closeControlsBtn);
 
             CreateEventSystem();
             EditorSceneManager.SaveScene(scene, scenePath);
+        }
+
+        private static Button CreateArtMenuButton(Transform parent, TMP_FontAsset uiFont, string name, string label,
+            Sprite normalSprite, Sprite hoverSprite, Vector2 topAnchoredPos, Vector2 size, Color textColor, float fontSize)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = topAnchoredPos;
+            rt.sizeDelta = size;
+
+            Image img = go.AddComponent<Image>();
+            img.sprite = normalSprite;
+            img.preserveAspect = true;
+            img.color = Color.white;
+
+            Button btn = go.AddComponent<Button>();
+            btn.targetGraphic = img;
+
+            if (hoverSprite != null)
+            {
+                btn.transition = Selectable.Transition.SpriteSwap;
+                SpriteState ss = new SpriteState
+                {
+                    highlightedSprite = hoverSprite,
+                    selectedSprite = hoverSprite,
+                    pressedSprite = hoverSprite
+                };
+                btn.spriteState = ss;
+            }
+            else
+            {
+                btn.transition = Selectable.Transition.None;
+            }
+
+            go.AddComponent<MenuButtonJuice>();
+
+            GameObject lblGo = new GameObject("Label");
+            lblGo.transform.SetParent(go.transform, false);
+            RectTransform lrt = lblGo.AddComponent<RectTransform>();
+            lrt.anchorMin = Vector2.zero;
+            lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = new Vector2(24f, 6f);
+            lrt.offsetMax = new Vector2(-24f, -6f);
+            CreateUiText(lblGo, uiFont, label, fontSize, TextAlignmentOptions.Center, textColor, FontStyles.Bold, 0f, false);
+            return btn;
+        }
+
+        private static GameObject CreateModalOverlay(Transform parent, string name)
+        {
+            GameObject overlay = new GameObject(name);
+            overlay.transform.SetParent(parent, false);
+            RectTransform rt = overlay.AddComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            Image dim = overlay.AddComponent<Image>();
+            dim.color = new Color(0.06f, 0.09f, 0.16f, 0.72f);
+            return overlay;
+        }
+
+        private static GameObject BuildLevelSelectModal(Transform parent, TMP_FontAsset uiFont, LevelSpec[] levels,
+            Sprite btnSecondary, Sprite btnDarkInk, out Button[] levelButtons, out string[] levelSceneNames, out Button closeBtn)
+        {
+            GameObject overlay = CreateModalOverlay(parent, "LevelSelectModal");
+
+            GameObject card = new GameObject("LevelSelectCard");
+            card.transform.SetParent(overlay.transform, false);
+            RectTransform cardRt = card.AddComponent<RectTransform>();
+            cardRt.anchorMin = cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRt.sizeDelta = new Vector2(1240f, 820f);
+            Image cardBg = card.AddComponent<Image>();
+            cardBg.color = new Color(0.11f, 0.15f, 0.24f, 0.96f);
+
+            GameObject titleGo = new GameObject("HeaderText");
+            titleGo.transform.SetParent(card.transform, false);
+            RectTransform trt = titleGo.AddComponent<RectTransform>();
+            trt.anchorMin = trt.anchorMax = new Vector2(0.5f, 1f);
+            trt.pivot = new Vector2(0.5f, 1f);
+            trt.anchoredPosition = new Vector2(0f, -26f);
+            trt.sizeDelta = new Vector2(1000f, 56f);
+            CreateUiText(titleGo, uiFont, "BÖLÜM SEÇİMİ", 40, TextAlignmentOptions.Center,
+                new Color(1f, 0.91f, 0.58f, 1f), FontStyles.Bold, 0f, false);
+
+            levelButtons = new Button[levels.Length];
+            levelSceneNames = new string[levels.Length];
+
+            for (int i = 0; i < levels.Length; i++)
+            {
+                int row = i / 2;
+                int col = i % 2;
+                float x = (col == 0) ? -275f : 275f;
+                float y = -112f - row * 110f;
+
+                Button lvlBtn = CreateArtMenuButton(card.transform, uiFont, $"LevelBtn_{levels[i].Number}",
+                    $"{levels[i].Number}. {levels[i].DisplayName}", btnSecondary, null,
+                    new Vector2(x, y), new Vector2(480f, 96f), new Color(0.18f, 0.22f, 0.34f, 1f), 22);
+                levelButtons[i] = lvlBtn;
+                levelSceneNames[i] = levels[i].SceneName;
+            }
+
+            closeBtn = CreateArtMenuButton(card.transform, uiFont, "CloseLevelSelectBtn", "GERİ  (Esc)",
+                btnDarkInk, null, new Vector2(0f, -685f), new Vector2(300f, 98f),
+                new Color(0.93f, 0.95f, 0.99f, 1f), 24);
+
+            overlay.SetActive(false);
+            return overlay;
         }
 
         private static GameObject BuildControlsGuideContent(Transform parent, TMP_FontAsset uiFont, Sprite lumaPortrait, Sprite noxPortrait,
@@ -2419,6 +2638,22 @@ namespace MatchstickAndInk.EditorTools
                 for (int i = 0; i < imgs.Length; i++)
                 {
                     prop.GetArrayElementAtIndex(i).objectReferenceValue = imgs[i];
+                }
+            }
+            else if (value is Button[] btns)
+            {
+                prop.arraySize = btns.Length;
+                for (int i = 0; i < btns.Length; i++)
+                {
+                    prop.GetArrayElementAtIndex(i).objectReferenceValue = btns[i];
+                }
+            }
+            else if (value is string[] strs)
+            {
+                prop.arraySize = strs.Length;
+                for (int i = 0; i < strs.Length; i++)
+                {
+                    prop.GetArrayElementAtIndex(i).stringValue = strs[i];
                 }
             }
 

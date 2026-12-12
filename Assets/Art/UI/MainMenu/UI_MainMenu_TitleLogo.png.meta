@@ -1,0 +1,471 @@
+fileFormatVersion: 2
+guid: 9ce0078b67a010a4a98ee07b127242bc
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5480114569506582229
+    second: UI_MainMenu_TitleLogo_0
+  - first:
+      213: 2695738880389685231
+    second: UI_MainMenu_TitleLogo_1
+  - first:
+      213: -6587741388500572293
+    second: UI_MainMenu_TitleLogo_2
+  - first:
+      213: -794173046639213849
+    second: UI_MainMenu_TitleLogo_3
+  - first:
+      213: -8164340718688884091
+    second: UI_MainMenu_TitleLogo_4
+  - first:
+      213: 7557028845567409513
+    second: UI_MainMenu_TitleLogo_5
+  - first:
+      213: 6049480555333152802
+    second: UI_MainMenu_TitleLogo_6
+  - first:
+      213: 8583310755738432213
+    second: UI_MainMenu_TitleLogo_7
+  - first:
+      213: -7359860000694261683
+    second: UI_MainMenu_TitleLogo_8
+  - first:
+      213: 9175639562074698995
+    second: UI_MainMenu_TitleLogo_9
+  - first:
+      213: -3354985494818816695
+    second: UI_MainMenu_TitleLogo_10
+  - first:
+      213: -577229239592645046
+    second: UI_MainMenu_TitleLogo_11
+  - first:
+      213: 6126935946304507847
+    second: UI_MainMenu_TitleLogo_12
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_0
+      rect:
+        serializedVersion: 2
+        x: 13
+        y: 18
+        width: 232
+        height: 268
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b211e1c75d8b2f3b0800000000000000
+      internalID: -5480114569506582229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_1
+      rect:
+        serializedVersion: 2
+        x: 125
+        y: 244
+        width: 34
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fef16d4aa30396520800000000000000
+      internalID: 2695738880389685231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_2
+      rect:
+        serializedVersion: 2
+        x: 168
+        y: 282
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b77e84a4c14a394a0800000000000000
+      internalID: -6587741388500572293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_3
+      rect:
+        serializedVersion: 2
+        x: 125
+        y: 30
+        width: 832
+        height: 246
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e241e062d78af4f0800000000000000
+      internalID: -794173046639213849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_4
+      rect:
+        serializedVersion: 2
+        x: 1105
+        y: 246
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 58aaa457f5f62be80800000000000000
+      internalID: -8164340718688884091
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_5
+      rect:
+        serializedVersion: 2
+        x: 1148
+        y: 245
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 96dfc6932b5ffd860800000000000000
+      internalID: 7557028845567409513
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_6
+      rect:
+        serializedVersion: 2
+        x: 913
+        y: 64
+        width: 136
+        height: 173
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 220f348738214f350800000000000000
+      internalID: 6049480555333152802
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_7
+      rect:
+        serializedVersion: 2
+        x: 1025
+        y: 43
+        width: 154
+        height: 193
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d23490f7ab0e1770800000000000000
+      internalID: 8583310755738432213
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_8
+      rect:
+        serializedVersion: 2
+        x: 1173
+        y: 214
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d482306d2568cd990800000000000000
+      internalID: -7359860000694261683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_9
+      rect:
+        serializedVersion: 2
+        x: 11
+        y: 163
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3f4bb7c219b665f70800000000000000
+      internalID: 9175639562074698995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_10
+      rect:
+        serializedVersion: 2
+        x: 241
+        y: 11
+        width: 29
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94d7cbac772b071d0800000000000000
+      internalID: -3354985494818816695
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_11
+      rect:
+        serializedVersion: 2
+        x: 1061
+        y: 33
+        width: 22
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4e8c1c90154df7f0800000000000000
+      internalID: -577229239592645046
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: UI_MainMenu_TitleLogo_12
+      rect:
+        serializedVersion: 2
+        x: 1091
+        y: 27
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7cf4d0108cf370550800000000000000
+      internalID: 6126935946304507847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      UI_MainMenu_TitleLogo_0: -5480114569506582229
+      UI_MainMenu_TitleLogo_1: 2695738880389685231
+      UI_MainMenu_TitleLogo_10: -3354985494818816695
+      UI_MainMenu_TitleLogo_11: -577229239592645046
+      UI_MainMenu_TitleLogo_12: 6126935946304507847
+      UI_MainMenu_TitleLogo_2: -6587741388500572293
+      UI_MainMenu_TitleLogo_3: -794173046639213849
+      UI_MainMenu_TitleLogo_4: -8164340718688884091
+      UI_MainMenu_TitleLogo_5: 7557028845567409513
+      UI_MainMenu_TitleLogo_6: 6049480555333152802
+      UI_MainMenu_TitleLogo_7: 8583310755738432213
+      UI_MainMenu_TitleLogo_8: -7359860000694261683
+      UI_MainMenu_TitleLogo_9: 9175639562074698995
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
