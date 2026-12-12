@@ -6,8 +6,15 @@ namespace MatchstickAndInk
     /// Luma (The Light Spirit): dreamy hovering glide movement, gentle damped airborne glide when holding Jump,
     /// and Bloom Cast (E) to grow FloraBridges, light LanternCheckpoints, and heal Nox.
     /// </summary>
-    public class LumaController : CharacterBase
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
+    public partial class LumaController : CharacterBase
     {
+        private const string StepSfxResourcePath = "Audio/LumaStep";
+        private static AudioClip _defaultStepClip;
+        private static bool _stepClipLoaded;
+
         [Header("Luma Glide Settings")]
         [SerializeField] private float glideFallSpeed = 1.45f;
         [SerializeField] private float glideDamping = 9.0f;
@@ -21,8 +28,15 @@ namespace MatchstickAndInk
         [SerializeField] private float healCooldown = 2.5f;
         [SerializeField] private GameObject bloomVfxPrefab;
 
+        [Header("Audio")]
+        [Tooltip("Optional override sound for Luma's footsteps. If empty, automatically loads Resources/Audio/LumaStep.")]
+        [SerializeField] private AudioClip stepSfx;
+        [SerializeField, Range(0f, 1f)] private float stepSfxVolume = 0.7f;
+        [SerializeField, Range(0.12f, 1f)] private float stepInterval = 0.34f;
+
         private float _abilityCooldownTimer;
         private float _healCooldownTimer;
+        private float _stepTimer;
 
         public override CharacterType GetCharacterType() => CharacterType.Luma;
 
@@ -52,6 +66,48 @@ namespace MatchstickAndInk
             if (_abilityCooldownTimer > 0f) _abilityCooldownTimer -= Time.deltaTime;
             if (_healCooldownTimer > 0f) _healCooldownTimer -= Time.deltaTime;
             base.Update();
+            UpdateFootstepSfx();
+        }
+
+        private void UpdateFootstepSfx()
+        {
+            if (_stepTimer > 0f)
+            {
+                _stepTimer -= Time.deltaTime;
+            }
+
+            bool isWalking = IsControlActive && IsGrounded && Time.timeScale > 0f
+                && Mathf.Abs(MoveInput) > 0.1f
+                && Rb != null && Mathf.Abs(Rb.linearVelocity.x) > 0.6f;
+
+            if (isWalking && _stepTimer <= 0f)
+            {
+                PlayStepSfx();
+                _stepTimer = Mathf.Max(0.12f, stepInterval);
+            }
+        }
+
+        private void PlayStepSfx()
+        {
+            AudioClip clipToPlay = stepSfx;
+            if (clipToPlay == null)
+            {
+                if (!_stepClipLoaded)
+                {
+                    _stepClipLoaded = true;
+                    _defaultStepClip = Resources.Load<AudioClip>(StepSfxResourcePath);
+                    if (_defaultStepClip == null)
+                    {
+                        Debug.LogWarning($"[LumaController] Step AudioClip not found at Resources/{StepSfxResourcePath}.");
+                    }
+                }
+                clipToPlay = _defaultStepClip;
+            }
+
+            if (clipToPlay != null)
+            {
+                BackgroundMusicPlayer.PlaySfx(clipToPlay, stepSfxVolume);
+            }
         }
 
         protected override void HandleActiveFixedUpdate()

@@ -8,9 +8,16 @@ namespace MatchstickAndInk
     /// Lanternpost checkpoint: lit by Luma's Bloom Cast, turns on a warm URP 2D Point Light,
     /// updates the respawn anchor, restores shared hearts, and optionally marks the Level Goal.
     /// </summary>
+#if UNITY_6000_7_OR_NEWER
+    [Unity.Scripting.LifecycleManagement.AutoStaticsCleanup]
+#endif
     [RequireComponent(typeof(SpriteRenderer))]
-    public class LanternCheckpoint : MonoBehaviour, ILumaInteractable
+    public partial class LanternCheckpoint : MonoBehaviour, ILumaInteractable
     {
+        private const string LightSfxResourcePath = "Audio/LanternLight";
+        private static AudioClip _defaultLightClip;
+        private static bool _lightClipLoaded;
+
         [Header("Lantern Visuals")]
         [SerializeField] private Sprite offSprite;
         [SerializeField] private Sprite onSprite;
@@ -24,6 +31,11 @@ namespace MatchstickAndInk
         [SerializeField] private bool isLevelGoal;
         [SerializeField] private Transform respawnAnchor;
         [SerializeField] private bool fullHealOnActivate = true;
+
+        [Header("Audio")]
+        [Tooltip("Optional override sound when the lantern is lit. If empty, automatically loads Resources/Audio/LanternLight.")]
+        [SerializeField] private AudioClip lightSfx;
+        [SerializeField, Range(0f, 1f)] private float lightSfxVolume = 0.85f;
 
         private SpriteRenderer _sr;
         private bool _isLit;
@@ -56,6 +68,7 @@ namespace MatchstickAndInk
         {
             if (_isLit) return;
             _isLit = true;
+            PlayLightSfx();
 
             if (onSprite != null)
             {
@@ -87,6 +100,29 @@ namespace MatchstickAndInk
                 {
                     GameManager.Instance.CompleteLevel();
                 }
+            }
+        }
+
+        private void PlayLightSfx()
+        {
+            AudioClip clipToPlay = lightSfx;
+            if (clipToPlay == null)
+            {
+                if (!_lightClipLoaded)
+                {
+                    _lightClipLoaded = true;
+                    _defaultLightClip = Resources.Load<AudioClip>(LightSfxResourcePath);
+                    if (_defaultLightClip == null)
+                    {
+                        Debug.LogWarning($"[LanternCheckpoint] Light AudioClip not found at Resources/{LightSfxResourcePath}.");
+                    }
+                }
+                clipToPlay = _defaultLightClip;
+            }
+
+            if (clipToPlay != null)
+            {
+                BackgroundMusicPlayer.PlaySfx(clipToPlay, lightSfxVolume);
             }
         }
 
